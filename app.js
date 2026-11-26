@@ -89,6 +89,7 @@
     $('pestanas').hidden = false;
     $('imprimir').hidden = false;
     $('exponer').hidden = false;
+    $('btnInfografia').hidden = false;
     $('pasarExcel').hidden = deExcel();
     $('olvidar').hidden = !recuperar();
     $('fuente').textContent = (datos.archivo || 'Archivo cargado') + (datos.fechaExpo ? ' · exposición del ' + fechaMilitar(datos.fechaExpo) : '') +
@@ -463,8 +464,9 @@
       .catch(() => { boton.textContent = '📷 No se pudo armar la foto'; })
       .finally(() => caja.remove());
   }
-  async function enviarFoto() {
-    const a = foto.archivo;
+  const enviarFoto = () => compartirArchivo(foto.archivo, 'La foto');
+  // Compartir una imagen: menú «Compartir» del teléfono o de Safari (WhatsApp); si no se puede, copiarla y descargarla
+  async function compartirArchivo(a, queEs) {
     if (!a) return;
     // Teléfono (y Safari del Mac): menú «Compartir» → WhatsApp
     if (navigator.canShare && navigator.canShare({ files: [a] })) {
@@ -476,7 +478,123 @@
     const url = URL.createObjectURL(a), enlace = document.createElement('a');
     enlace.href = url; enlace.download = a.name; document.body.appendChild(enlace); enlace.click(); enlace.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    alert((copiada ? 'La foto quedó copiada: en WhatsApp pégela con ⌘V (o Ctrl+V).\n\n' : '') + `También se guardó «${a.name}» en Descargas, para adjuntarla.`);
+    alert((copiada ? `${queEs} quedó copiada: en WhatsApp pégela con ⌘V (o Ctrl+V).\n\n` : '') + `También se guardó «${a.name}» en Descargas, para adjuntarla.`);
+  }
+  function guardarArchivo(a) {
+    if (!a) return;
+    const url = URL.createObjectURL(a), enlace = document.createElement('a');
+    enlace.href = url; enlace.download = a.name; document.body.appendChild(enlace); enlace.click(); enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  // ---------- Infografía para mensaje (WhatsApp) ----------
+  const GRADO = /^(CBO|CB1|CB2|SG1|SG2|SOF|SLD|CAB|ALF|SBTE|TTE|CAP|MAY|TCL|CRL|ECP|PAC|EC)$/;
+  const mayuscula = (w) => w.charAt(0) + w.slice(1).toLowerCase();
+  const fechaCorta = (iso) => fechaMilitar(iso).slice(0, 5);
+  const recortar = (t, n) => (t.length > n ? t.slice(0, n - 1).trim() + '…' : t);
+  // «SOF. PABLO AGUILERA MIRANDA» → nombre «SOF. P. Aguilera M.» y apellido «Aguilera»
+  function nombreDe(f, sinNombres) {
+    if (sinNombres) return { nombre: 'ISA N.° ' + f.lamina, apellido: 'N.° ' + f.lamina };
+    const p = f.titulo.split(/\s+/);
+    if (!GRADO.test(normal(p[0]).replace(/[.°º]/g, ''))) {
+      const t = mayuscula(f.titulo.replace(/^ISA\s+/i, ''));
+      return { nombre: t, apellido: t };
+    }
+    const r = p.slice(1);
+    if (r.length < 3) return { nombre: p[0] + ' ' + r.map(mayuscula).join(' '), apellido: mayuscula(r[r.length - 1] || '') };
+    const ap = r[r.length - 2];
+    return { nombre: `${p[0]} ${r.slice(0, -2).map((n) => n[0] + '.').join(' ')} ${mayuscula(ap)} ${r[r.length - 1][0]}.`, apellido: mayuscula(ap) };
+  }
+  // «TTE. E. PEREZ B.» → «TTE. E. Perez B.»
+  const fiscalCorto = (t) => String(t || '—').split(/\s+/).map((w) => (/^[A-ZÁÉÍÓÚÑ]{3,}$/.test(w) && !GRADO.test(normal(w)) ? mayuscula(w) : w)).join(' ');
+
+  function infografiaHtml(fiscal, sinNombres) {
+    const h = hoy(), todas = estado.datos.fichas;
+    const fichas = fiscal ? todas.filter((f) => f.fiscalClave === fiscal) : todas;
+    const abiertas = fichas.filter((f) => f.estadoGrupo !== 'Cerrada');
+    const cuenta = (s) => abiertas.filter((f) => semaforo(f, h) === s).length;
+    const nombreFiscal = fiscal ? fiscalCorto((fiscales().find((g) => g.clave === fiscal) || {}).nombre) : '';
+    const linea = (f, conFiscal) => `<div class="ig-fila"><b>${fechaCorta(f.vence)}</b> · ${esc(nombreDe(f, sinNombres).nombre)}${conFiscal ? ` · <span class="ig-suave">${esc(fiscalCorto(f.fiscal))}</span>` : ''}</div>`;
+    const lista = (titulo, clase, fs) => fs.length ? `<div class="ig-seccion ${clase}"><h3>${titulo}</h3>${fs.sort((a, b) => a.vence.localeCompare(b.vence)).map((f) => linea(f, !fiscal)).join('')}</div>` : '';
+    const partes = [['vencida', '#e24b4a'], ['por_vencer', '#ef9f27'], ['al_dia', '#639922'], ['revision', '#378add'], ['sin_fecha', '#b4b2a9']]
+      .map(([s, color]) => [s, color, cuenta(s)]).filter((x) => x[2]);
+    const total = Math.max(1, abiertas.length);
+
+    // Qué tiene que hacer cada fiscal (atrasados primero)
+    const grupos = agendaDe(fiscal, 'urgente').map((g) => ({ ...g, atr: g.tareas.some((t) => t.estado === 'atrasado') }))
+      .sort((a, b) => b.atr - a.atr || a.tareas[0].limite.localeCompare(b.tareas[0].limite));
+    const maxGrupos = fiscal ? 1 : 5, maxTareas = fiscal ? 40 : 4;
+    const tareaHtml = (t) => `<div class="ig-fila">${PLAZO[t.estado]} <b>${fechaCorta(t.limite)}</b> ${esc(nombreDe(t.f, sinNombres).apellido)} · ${esc(recortar(t.corto || t.que, 46))}</div>`;
+    const tareas = grupos.length ? grupos.slice(0, maxGrupos).map((g) => `
+      <div class="ig-fiscal${g.atr ? ' atrasado' : ''}">${fiscal ? '' : `<div class="ig-nombre">${esc(fiscalCorto(g.nombre))}</div>`}
+        ${g.tareas.slice(0, maxTareas).map(tareaHtml).join('')}
+        ${g.tareas.length > maxTareas ? `<div class="ig-suave">+ ${g.tareas.length - maxTareas} más</div>` : ''}
+      </div>`).join('') + (grupos.length > maxGrupos ? `<div class="ig-suave">… y ${plural(grupos.length - maxGrupos, 'fiscal', 'fiscales')} más, cada uno con sus tareas</div>` : '')
+      : '<div class="ig-fila">✅ Nada pendiente para los próximos 5 días hábiles.</div>';
+
+    // Al final: tiempo abiertas (general) o la lista de sus ISA (por fiscal)
+    let pie;
+    const conDias = abiertas.filter((f) => diasAbierta(f, h) != null);
+    if (fiscal) {
+      pie = `<div class="ig-seccion"><h3>Sus ISA abiertas</h3>${abiertas.slice().sort(ordenVence).map((f) => `<div class="ig-fila">${SEMAFORO[semaforo(f, h)].punto} ${esc(nombreDe(f, sinNombres).nombre)} · ${semaforo(f, h) === 'revision' ? 'en revisión' : f.vence ? 'vence ' + fechaCorta(f.vence) : 'sin fecha'}${diasAbierta(f, h) != null ? ` · <span class="ig-suave">abierta ${duracion(diasAbierta(f, h))}</span>` : ''}</div>`).join('') || '<div class="ig-fila">No tiene ISA abiertas.</div>'}</div>`;
+    } else {
+      const prom = conDias.length ? Math.round(conDias.reduce((s, f) => s + diasAbierta(f, h), 0) / conDias.length) : null;
+      const tramos = TRAMOS.map(([t, a, b]) => [t, conDias.filter((f) => diasAbierta(f, h) >= a && diasAbierta(f, h) < b).length]);
+      const max = Math.max(1, ...tramos.map((x) => x[1]));
+      pie = `<div class="ig-seccion"><h3>Tiempo que llevan abiertas${prom != null ? ' · promedio ' + duracion(prom) : ''}</h3>
+        ${tramos.map(([t, n]) => `<div class="ig-tramo"><span>${t}</span><div class="ig-barrita"><div style="width:${(100 * n) / max}%"></div></div><b>${n}</b></div>`).join('')}</div>`;
+    }
+    return `
+      <div class="ig-encabezado"><div class="ig-titulo">${fiscal ? 'Agenda de ISA · ' + esc(nombreFiscal) : 'Investigaciones sumarias ESCINF'}</div>
+        <div class="ig-sub">Situación al ${fechaMilitar(h)} · plazos en días hábiles</div></div>
+      <div class="ig-cifras">
+        <div class="ig-cifra azul"><b>${abiertas.length}</b><span>abiertas</span></div>
+        <div class="ig-cifra rojo"><b>${cuenta('vencida')}</b><span>vencida${cuenta('vencida') === 1 ? '' : 's'}</span></div>
+        <div class="ig-cifra amarillo"><b>${cuenta('por_vencer')}</b><span>vencen en 5 días háb.</span></div>
+      </div>
+      <div class="ig-barra">${partes.map(([s, color, n]) => `<div style="width:${(100 * n) / total}%;background:${color}"></div>`).join('')}</div>
+      <div class="ig-leyenda">${partes.map(([s, , n]) => `<span>${SEMAFORO[s].punto} ${n}${s === 'revision' ? ' en revisión' : s === 'sin_fecha' ? ' sin fecha' : ''}</span>`).join('')}</div>
+      ${lista(cuenta('vencida') === 1 ? 'Vencida' : 'Vencidas', 'rojo', abiertas.filter((f) => semaforo(f, h) === 'vencida'))}
+      ${lista('Vencen esta semana', 'amarillo', abiertas.filter((f) => semaforo(f, h) === 'por_vencer'))}
+      <div class="ig-seccion"><h3>${fiscal ? 'Qué tiene que hacer' : 'Qué tiene que hacer cada fiscal'}</h3>
+        <div class="ig-suave ig-nota">Hasta el ${fechaMilitar(Plazos.sumarHabiles(h, Plazos.REGLAS.semana))} (5 días hábiles) · 🔴 atrasado · 🟡 esta semana</div>
+        ${tareas}</div>
+      ${pie}
+      <div class="ig-pie">ISA ESCINF · documento de trabajo del S-1</div>`;
+  }
+
+  const info = { archivo: null, turno: 0, url: null };
+  function generarInfografia() {
+    const fiscal = $('infoPara').value, sinNombres = $('infoSinNombres').checked, turno = ++info.turno;
+    info.archivo = null;
+    $('infoEnviar').disabled = true; $('infoGuardar').disabled = true;
+    $('infoEstado').textContent = '🖼 Armando la infografía…';
+    if (typeof html2canvas === 'undefined') { $('infoEstado').textContent = 'No se pudo cargar la herramienta de imágenes.'; return; }
+    const caja = document.createElement('div');
+    caja.className = 'infografia';
+    caja.innerHTML = infografiaHtml(fiscal, sinNombres);
+    document.body.appendChild(caja);
+    html2canvas(caja, { scale: 2, backgroundColor: '#ffffff', logging: false })
+      .then((lienzo) => new Promise((ok) => lienzo.toBlob(ok, 'image/png')))
+      .then((blob) => {
+        if (turno !== info.turno) return;
+        const quien = fiscal ? ' - ' + fiscalCorto((fiscales().find((g) => g.clave === fiscal) || {}).nombre).replace(/[\\/:*?"<>|.]+/g, ' ').replace(/\s+/g, ' ').trim() : '';
+        info.archivo = new File([blob], `ISA ESCINF ${fechaMilitar(hoy())}${quien}.png`, { type: 'image/png' });
+        if (info.url) URL.revokeObjectURL(info.url);
+        info.url = URL.createObjectURL(blob);
+        $('infoImagen').src = info.url;
+        $('infoEnviar').disabled = false; $('infoGuardar').disabled = false;
+        $('infoEstado').textContent = '';
+      })
+      .catch(() => { $('infoEstado').textContent = 'No se pudo armar la infografía.'; })
+      .finally(() => caja.remove());
+  }
+  function abrirInfografia() {
+    const sel = $('infoPara'), antes = sel.value;
+    sel.innerHTML = '<option value="">General (para el mando)</option>' + fiscales().filter((g) => g.clave).map((g) => `<option value="${esc(g.clave)}">Para ${esc(fiscalCorto(g.nombre))}</option>`).join('');
+    if ([...sel.options].some((o) => o.value === antes)) sel.value = antes;
+    $('dlgInfografia').showModal();
+    generarInfografia();
   }
 
   // ---------- Imprimir ----------
@@ -567,6 +685,12 @@
   $('enviarFoto').addEventListener('click', (e) => { e.preventDefault(); enviarFoto(); });
   $('pasarExcel').addEventListener('click', pasarExcel);
   $('exponer').addEventListener('click', exponer);
+  $('btnInfografia').addEventListener('click', abrirInfografia);
+  $('infoPara').addEventListener('input', generarInfografia);
+  $('infoSinNombres').addEventListener('input', generarInfografia);
+  $('infoEnviar').addEventListener('click', () => compartirArchivo(info.archivo, 'La infografía'));
+  $('infoGuardar').addEventListener('click', () => guardarArchivo(info.archivo));
+  $('dlgInfografia').addEventListener('click', (e) => { if (e.target === $('dlgInfografia')) $('dlgInfografia').close(); });
   $('expoSalir').addEventListener('click', salirExpo);
   $('expoAtras').addEventListener('click', () => moverExpo(-1));
   $('expoAdelante').addEventListener('click', () => moverExpo(1));

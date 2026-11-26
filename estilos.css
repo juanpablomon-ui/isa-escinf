@@ -316,6 +316,42 @@ tr[data-grupo]:hover td { background: var(--azul-claro); }
 .expo-lamina .fecha-prox, .expo-lamina .texto-prox { font-size: 21px; }
 @media (max-width: 600px) { .proximas-destacadas li { grid-template-columns: 1fr; gap: 2px; } }
 
+/* Infografía para mensaje: se arma fuera de la pantalla, siempre en colores claros */
+#dlgInfografia .filtros { align-items: center; }
+#dlgInfografia .filtros select { flex: 1 1 260px; }
+#dlgInfografia .recordar { flex: 1 1 220px; margin: 0; }
+.info-vista { background: var(--fondo); border-radius: 10px; padding: 10px; text-align: center; max-height: 60vh; overflow-y: auto; }
+.info-vista img { width: 100%; max-width: 420px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.info-vista img:not([src]) { display: none; }
+.infografia { position: fixed; left: -10000px; top: 0; width: 540px; background: #fff; color: #2c2c2a; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 15px; line-height: 1.4; }
+.ig-encabezado { background: #24364f; color: #fff; padding: 18px 20px; }
+.ig-titulo { font-size: 22px; font-weight: 700; }
+.ig-sub { color: #b5d4f4; font-size: 14px; margin-top: 2px; }
+.ig-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 16px 8px; }
+.ig-cifra { border-radius: 10px; padding: 10px 6px; text-align: center; }
+.ig-cifra b { display: block; font-size: 32px; line-height: 1.1; }
+.ig-cifra span { font-size: 13px; }
+.ig-cifra.azul { background: #e6f1fb; color: #0c447c; }
+.ig-cifra.rojo { background: #fcebeb; color: #791f1f; }
+.ig-cifra.amarillo { background: #faeeda; color: #633806; }
+.ig-barra { display: flex; height: 18px; border-radius: 9px; overflow: hidden; margin: 6px 16px 4px; background: #f1efe8; }
+.ig-leyenda { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; padding: 0 16px 6px; color: #5f5e5a; font-size: 13px; }
+.ig-seccion { padding: 8px 18px; }
+.ig-seccion h3 { margin: 0 0 6px; font-size: 16px; color: #0c447c; border-bottom: 2px solid #b5d4f4; padding-bottom: 3px; }
+.ig-seccion.rojo h3 { color: #a32d2d; border-color: #f7c1c1; }
+.ig-seccion.amarillo h3 { color: #854f0b; border-color: #fac775; }
+.ig-fila { padding: 2px 0; }
+.ig-suave { color: #5f5e5a; font-size: 13px; }
+.ig-nota { margin-bottom: 6px; }
+.ig-fiscal { border: 1px solid #d3d1c7; border-radius: 10px; padding: 7px 10px; margin: 6px 0; }
+.ig-fiscal.atrasado { border-color: #f09595; background: #fff8f8; }
+.ig-nombre { font-weight: 700; margin-bottom: 2px; }
+.ig-tramo { display: grid; grid-template-columns: 150px 1fr 28px; gap: 8px; align-items: center; padding: 2px 0; }
+.ig-tramo b { text-align: right; }
+.ig-barrita { background: #e6f1fb; border-radius: 5px; height: 12px; }
+.ig-barrita div { background: #378add; height: 100%; border-radius: 5px; }
+.ig-pie { background: #f1efe8; color: #5f5e5a; font-size: 12px; padding: 8px 18px; margin-top: 8px; }
+
 /* Ficha armada para enviar como foto: fuera de la pantalla y siempre en colores claros */
 .pie-ficha { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .foto-ficha {

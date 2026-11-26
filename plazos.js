@@ -141,14 +141,14 @@
       // si ya pasó, la nueva se cuenta desde hoy
       const pedida = limite < hoy ? hoy : limite;
       const nueva = sumarHabiles(pedida, REGLAS.prorrogaMax);
-      lista.push({ que: `Pedir prórroga${f.prorrogas != null ? ' N.° ' + (f.prorrogas + 1) : ''} (${limite === f.vence ? 'antes de que venza' : 'venció antes del ' + fechaMilitar(REGLAS.inicioControl)}). Si se pide ${pedida === hoy ? 'hoy' : 'ese día'}, la nueva puede vencer hasta el ${fechaMilitar(nueva)}`, limite, regla: `prórroga, hasta ${REGLAS.prorrogaMax} días hábiles`, ...estadoPlazo(limite, hoy) });
+      lista.push({ que: `Pedir prórroga${f.prorrogas != null ? ' N.° ' + (f.prorrogas + 1) : ''} (${limite === f.vence ? 'antes de que venza' : 'venció antes del ' + fechaMilitar(REGLAS.inicioControl)}). Si se pide ${pedida === hoy ? 'hoy' : 'ese día'}, la nueva puede vencer hasta el ${fechaMilitar(nueva)}`, corto: `pedir prórroga${f.prorrogas != null ? ' N.° ' + (f.prorrogas + 1) : ''}`, limite, regla: `prórroga, hasta ${REGLAS.prorrogaMax} días hábiles`, ...estadoPlazo(limite, hoy) });
     }
     const cse = etapaCse(f, hoy);
     if (!enRevision && cse.etapa === 'Sin citar') {
       const base = desdeControl(cse.desde || f.inicio);
       if (base) {
         const limite = sumarHabiles(base, REGLAS.cse);
-        lista.push({ que: cse.noAsistio ? 'Pedir nueva hora a la CSE (la citación ya pasó)' : 'Reiterar la solicitud a la CSE', limite, regla: 'CSE cada 30 días hábiles', desde: base, ...estadoPlazo(limite, hoy) });
+        lista.push({ que: cse.noAsistio ? 'Pedir nueva hora a la CSE (la citación ya pasó)' : 'Reiterar la solicitud a la CSE', corto: cse.noAsistio ? 'pedir nueva hora a la CSE' : 'reiterar a la CSE', limite, regla: 'CSE cada 30 días hábiles', desde: base, ...estadoPlazo(limite, hoy) });
       }
     }
     const gestiones = hechas.filter((d) => !PIDE_CSE.includes(d.tipo) && d.tipo !== 'Citación CSE').map((d) => d.fecha).sort();
@@ -157,10 +157,10 @@
       const limite = sumarHabiles(base, REGLAS.gestion);
       const sugerida = f.proximas.find((p) => !PIDE_CSE.includes(p.tipo));
       const que = enRevision ? 'Seguimiento de la revisión' : cse.etapa === 'Asistió, espera informe' ? 'Pedir el informe a la CSE u otra gestión' : 'Próxima gestión';
-      lista.push({ que: que + (sugerida ? ': ' + (sugerida.resto || sugerida.texto) : ''), limite, regla: 'gestión cada 15 días hábiles', desde: base, ...estadoPlazo(limite, hoy) });
+      lista.push({ que: que + (sugerida ? ': ' + (sugerida.resto || sugerida.texto) : ''), corto: sugerida ? (sugerida.resto || sugerida.texto) : que.toLowerCase(), limite, regla: 'gestión cada 15 días hábiles', desde: base, ...estadoPlazo(limite, hoy) });
     }
     for (const p of f.proximas) {
-      if (p.fecha && p.fecha >= hoy) lista.push({ que: 'Programada: ' + (p.resto || p.texto), limite: p.fecha, regla: 'programada', ...estadoPlazo(p.fecha, hoy) });
+      if (p.fecha && p.fecha >= hoy) lista.push({ que: 'Programada: ' + (p.resto || p.texto), corto: p.resto || p.texto, limite: p.fecha, regla: 'programada', ...estadoPlazo(p.fecha, hoy) });
     }
     return lista.sort((a, b) => a.limite.localeCompare(b.limite));
   }

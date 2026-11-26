@@ -27,6 +27,7 @@
       <label class="boton principal">📂 Cargar Excel
         <input type="file" id="archivo" accept=".xlsx,.pptx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
       </label>
+      <button class="boton" id="btnInfografia" hidden title="Imagen con el resumen del día, para mandar por WhatsApp">🖼 Infografía</button>
       <button class="boton" id="exponer" hidden>📽 Exponer</button>
       <button class="boton" id="imprimir" hidden>🖨 Imprimir resumen</button>
       <button class="boton" id="pasarExcel" hidden title="Arma el Excel con las ISA de este PowerPoint">📤 Pasar a Excel</button>
@@ -203,6 +204,24 @@
     <!-- Para imprimir -->
     <section id="impresion" class="impresion"></section>
   </main>
+
+  <!-- Infografía para mensaje -->
+  <dialog id="dlgInfografia">
+    <h2>🖼 Infografía para mensaje</h2>
+    <p class="ahora">👉 <b>Ahora:</b> elija para quién es y toque <b>📤 Enviar</b> (en el teléfono se abre «Compartir» → WhatsApp).</p>
+    <div class="filtros">
+      <select id="infoPara"><option value="">General (para el mando)</option></select>
+      <label class="recordar"><input type="checkbox" id="infoSinNombres"> Sin nombres (solo N.° de ISA)</label>
+    </div>
+    <p class="ayuda">«General»: cifras, vencidas, las que vencen esta semana y qué tiene que hacer cada fiscal. «Para un fiscal»: solo sus ISA y todas sus tareas de los próximos 5 días hábiles. No lleva diagnósticos ni el resumen del hecho.</p>
+    <p class="ayuda" id="infoEstado"></p>
+    <div class="info-vista"><img id="infoImagen" alt="Vista de la infografía"></div>
+    <form method="dialog" class="pie-ficha">
+      <button type="button" class="boton principal" id="infoEnviar">📤 Enviar</button>
+      <button type="button" class="boton" id="infoGuardar">💾 Guardar imagen</button>
+      <button class="boton">Cerrar</button>
+    </form>
+  </dialog>
 
   <!-- Ficha de una ISA -->
   <dialog id="ficha">
