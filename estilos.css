@@ -175,6 +175,8 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; }
 .item.por_vencer { border-left-color: var(--amarillo); }
 .item.al_dia { border-left-color: var(--verde); }
 .item.cerrada { opacity: .75; }
+.item.revision { border-left-color: #378add; }
+.txt-azul { color: var(--acento); }
 .item .nombre { font-weight: 600; font-size: 16px; }
 .item .linea { font-size: 13px; color: var(--suave); }
 .item .derecha { grid-row: span 3; text-align: right; align-self: center; white-space: nowrap; }
@@ -226,6 +228,7 @@ dialog form { text-align: right; margin-top: 12px; }
 .estado-ficha.vencida { background: var(--rojo); }
 .estado-ficha.por_vencer { background: var(--amarillo); color: #1f1a08; }
 .estado-ficha.al_dia { background: var(--verde); }
+.estado-ficha.revision { background: #2f5d8f; }
 .datos-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 12px 0; }
 .dato { background: var(--fondo); border-radius: 8px; padding: 6px 10px; }
 .dato small { display: block; color: var(--suave); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }

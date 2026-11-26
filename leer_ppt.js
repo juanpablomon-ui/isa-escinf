@@ -124,6 +124,7 @@
   function estadoGrupo(estado) {
     const t = normal(estado);
     if (/CERRAD|TERMINAD/.test(t)) return 'Cerrada';
+    if (/REVISION/.test(t)) return 'En revisión'; // el dictamen está en revisión: no hay más prórrogas
     if (/INVESTIGA/.test(t)) return 'En investigación';
     if (/TRAMITE/.test(t)) return 'En trámite';
     if (/ABIERT/.test(t)) return 'Abierta';
@@ -227,12 +228,13 @@
   function revisar(f, hoy) {
     const avisos = [];
     const abierta = f.estadoGrupo !== 'Cerrada';
-    if (abierta && f.vence) {
+    const conProrroga = abierta && f.estadoGrupo !== 'En revisión';
+    if (conProrroga && f.vence) {
       const d = diasEntre(hoy, f.vence);
       if (d < 0) avisos.push({ nivel: 'rojo', texto: `Vencida el ${fechaMilitar(f.vence)} (hace ${-d} día${d === -1 ? '' : 's'}). Revisar si se pidió la prórroga.` });
       else if (d <= 7) avisos.push({ nivel: 'amarillo', texto: d === 0 ? 'Vence hoy.' : `Vence en ${d} día${d === 1 ? '' : 's'} (${fechaMilitar(f.vence)}).` });
     }
-    if (abierta && !f.vence) avisos.push({ nivel: 'amarillo', texto: 'No tiene fecha de vencimiento en la lámina.' });
+    if (conProrroga && !f.vence) avisos.push({ nivel: 'amarillo', texto: 'No tiene fecha de vencimiento en la lámina.' });
     if (abierta && !f.proximas.length) avisos.push({ nivel: 'amarillo', texto: 'No tiene próximas diligencias.' });
     for (const p of f.proximas) {
       if (p.fecha && p.fecha < hoy) avisos.push({ nivel: 'amarillo', texto: `Próxima diligencia con fecha ya pasada: «${p.texto}». ¿Se hizo? Pasarla a últimas diligencias.` });

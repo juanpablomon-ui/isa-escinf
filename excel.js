@@ -11,7 +11,7 @@
   const HOJA_ISA = 'ISA', HOJA_DIL = 'Diligencias', HOJA_JUD = 'Procesos judiciales', HOJA_AYUDA = 'Instrucciones';
   const LISTAS = {
     tipo: ['MÉDICA', 'LICENCIAS MÉDICAS', 'ACCIDENTE', 'MÉDICA/ACCIDENTE', 'DISCIPLINARIA', 'PÉRDIDA DE MATERIAL', 'PÉRDIDA Y/O ROBO'],
-    estado: ['ABIERTA', 'EN INVESTIGACIÓN', 'EN TRÁMITE', 'CERRADA'],
+    estado: ['ABIERTA', 'EN INVESTIGACIÓN', 'EN TRÁMITE', 'EN REVISIÓN', 'CERRADA'],
     siNo: ['SÍ', 'NO', 'X'],
     hecha: ['Hecha', 'Pendiente']
   };
@@ -136,6 +136,7 @@
     ['   · La prórroga dura hasta 20 días: «Vence la prórroga» no puede estar a más de 20 días de cuando se pidió.'],
     ['   · Mientras no lo citen: solicitud o reiteración a la CSE cada 30 días.'],
     ['   · Todas las demás gestiones (incluidas prórroga y pedir el informe a la CSE): cada 15 días.'],
+    ['   · Estado EN REVISIÓN (el dictamen se fue a revisión): no hay más prórrogas ni plazo de la CSE; seguimiento cada 15 días.'],
     [''],
     ['Este Excel se armó solo desde el PowerPoint: los tipos de diligencia se asignaron por las palabras.', 1],
     ['Revise la columna «Revisar» de la hoja «Diligencias» y la columna «Notas» de la hoja «ISA».'],

@@ -101,14 +101,15 @@
   function tareas(f, hoy) {
     if (f.estadoGrupo === 'Cerrada') return [];
     const lista = [];
+    const enRevision = f.estadoGrupo === 'En revisión'; // en revisión: no hay más prórrogas ni trámite con la CSE
     const hechas = f.diligencias.filter((d) => d.hecha && d.fecha);
     // Si la próxima prórroga ya está anotada como pendiente, basta con esa
-    if (f.vence && !f.proximas.some((p) => p.tipo === 'Prórroga' && p.fecha && p.fecha <= f.vence && p.fecha >= hoy)) {
+    if (!enRevision && f.vence && !f.proximas.some((p) => p.tipo === 'Prórroga' && p.fecha && p.fecha <= f.vence && p.fecha >= hoy)) {
       const limite = desdeControl(f.vence);
       lista.push({ que: `Pedir prórroga${f.prorrogas != null ? ' N.° ' + (f.prorrogas + 1) : ''} (${limite === f.vence ? 'antes de que venza' : 'venció antes del ' + fechaMilitar(REGLAS.inicioControl)})`, limite, regla: 'prórroga', ...estadoPlazo(limite, hoy) });
     }
     const cse = etapaCse(f, hoy);
-    if (cse.etapa === 'Sin citar') {
+    if (!enRevision && cse.etapa === 'Sin citar') {
       const base = desdeControl(cse.desde || f.inicio);
       if (base) {
         const limite = sumarDias(base, REGLAS.cse);
@@ -120,7 +121,7 @@
     if (base) {
       const limite = sumarDias(base, REGLAS.gestion);
       const sugerida = f.proximas.find((p) => !PIDE_CSE.includes(p.tipo));
-      const que = cse.etapa === 'Asistió, espera informe' ? 'Pedir el informe a la CSE u otra gestión' : 'Próxima gestión';
+      const que = enRevision ? 'Seguimiento de la revisión' : cse.etapa === 'Asistió, espera informe' ? 'Pedir el informe a la CSE u otra gestión' : 'Próxima gestión';
       lista.push({ que: que + (sugerida ? ': ' + (sugerida.resto || sugerida.texto) : ''), limite, regla: 'gestión cada 15 días', desde: base, ...estadoPlazo(limite, hoy) });
     }
     for (const p of f.proximas) {
@@ -134,7 +135,7 @@
     if (f.estadoGrupo === 'Cerrada') return [];
     const avisos = [];
     const ultimaPr = f.diligencias.filter((d) => d.hecha && d.tipo === 'Prórroga' && d.fecha).map((d) => d.fecha).sort().pop();
-    if (f.vence) {
+    if (f.estadoGrupo !== 'En revisión' && f.vence) {
       const desde = ultimaPr && ultimaPr <= f.vence ? ultimaPr : hoy;
       const largo = diasEntre(desde, f.vence);
       if (largo > REGLAS.prorrogaMax) {
@@ -148,15 +149,18 @@
         avisos.push({ nivel: 'rojo', texto: `${t.que}: atrasado ${-t.dias} día${t.dias === -1 ? '' : 's'} (${t.regla}, desde el ${fechaMilitar(t.desde)}).` });
       }
     }
+    // Una diligencia dice que el dictamen se fue a revisión, pero el estado no se cambió
+    const aRevision = f.estadoGrupo !== 'En revisión' && f.diligencias.find((d) => /DICTAMEN/.test(L.normal(d.texto)) && /REVISION/.test(L.normal(d.texto)));
+    if (aRevision) avisos.push({ nivel: 'amarillo', texto: `Tiene «${aRevision.texto}»${aRevision.fecha ? ' (' + fechaMilitar(aRevision.fecha) + ')' : ''} pero el estado es ${f.estado || 'otro'}. Si el dictamen está en revisión, cambie el estado a EN REVISIÓN (ya no hay más prórrogas).` });
     const sinFecha = f.diligencias.filter((d) => d.hecha && !d.fecha).length;
     if (sinFecha) avisos.push({ nivel: 'info', texto: `${sinFecha} diligencia${sinFecha === 1 ? '' : 's'} hecha${sinFecha === 1 ? '' : 's'} sin fecha: no se pueden contar los plazos con ella${sinFecha === 1 ? '' : 's'}.` });
     return avisos;
   }
 
   // Vencimiento para el semáforo: si venció antes del inicio del control, se cuenta desde ese día
-  const venceEfectivo = (f) => (f.vence ? desdeControl(f.vence) : '');
+  const venceEfectivo = (f) => (f.vence && f.estadoGrupo !== 'En revisión' ? desdeControl(f.vence) : '');
   const conVenceEfectivo = (f) => ({ ...f, vence: venceEfectivo(f) });
-  const semaforo = (f, hoy) => L.semaforo(conVenceEfectivo(f), hoy);
+  const semaforo = (f, hoy) => (f.estadoGrupo === 'En revisión' ? 'revision' : L.semaforo(conVenceEfectivo(f), hoy));
   // Días que lleva abierta (desde la fecha de inicio); en las cerradas no se sabe la fecha de cierre
   const diasAbierta = (f, hoy) => (f.inicio && f.estadoGrupo !== 'Cerrada' ? Math.max(0, diasEntre(f.inicio, hoy)) : null);
 

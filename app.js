@@ -8,7 +8,8 @@
     por_vencer: { texto: 'Vence en 7 días', punto: '🟡' },
     al_dia: { texto: 'Al día', punto: '🟢' },
     sin_fecha: { texto: 'Sin fecha de vencimiento', punto: '⚪' },
-    cerrada: { texto: 'Cerrada', punto: '⚪' }
+    cerrada: { texto: 'Cerrada', punto: '⚪' },
+    revision: { texto: 'En revisión · no hay más prórrogas', punto: '🔵' }
   };
   const PLAZO = { atrasado: '🔴', semana: '🟡', al_dia: '🟢' };
 
@@ -131,6 +132,7 @@
     };
     let derecha;
     if (s === 'cerrada') derecha = '<b>Cerrada</b>';
+    else if (s === 'revision') derecha = '<b class="txt-azul">🔵 En revisión</b><small>sin más prórrogas</small>';
     else if (!f.vence) derecha = '<b>Sin fecha</b><small>de vencimiento</small>';
     else {
       const d = diasEntre(h, Plazos.venceEfectivo(f));
@@ -195,6 +197,7 @@
       ['vencida', por('vencida'), 'vencidas', 'rojo'],
       ['por_vencer', por('por_vencer'), 'vencen en 7 días', 'amarillo'],
       ['atrasos', fs.filter((f) => atrasos(f, h).length).length, 'con plazos atrasados', 'rojo'],
+      ['revision', por('revision'), 'en revisión', ''],
       ['cerrada', por('cerrada'), 'cerradas', '']
     ];
     $('cifras').innerHTML = cifras.map(([filtro, n, t, c]) => `<button class="cifra ${c}" data-filtro="${filtro}"><b>${n}</b><span>${t}</span></button>`).join('');
@@ -398,7 +401,7 @@
     let venceTxt = '—';
     if (f.vence) {
       const d = diasEntre(h, Plazos.venceEfectivo(f));
-      venceTxt = fechaMilitar(f.vence) + (s === 'cerrada' ? '' : Plazos.venceEfectivo(f) !== f.vence ? ` (venció antes del ${INICIO()}; se cuenta desde ese día${d < 0 ? ': atrasado ' + plural(-d, 'día') : ''})` : d < 0 ? ` (venció hace ${plural(-d, 'día')})` : d === 0 ? ' (hoy)' : ` (en ${plural(d, 'día')})`);
+      venceTxt = fechaMilitar(f.vence) + (s === 'cerrada' ? '' : s === 'revision' ? ' — no aplica: la ISA está en revisión' : Plazos.venceEfectivo(f) !== f.vence ? ` (venció antes del ${INICIO()}; se cuenta desde ese día${d < 0 ? ': atrasado ' + plural(-d, 'día') : ''})` : d < 0 ? ` (venció hace ${plural(-d, 'día')})` : d === 0 ? ' (hoy)' : ` (en ${plural(d, 'día')})`);
     }
     const cse = Plazos.etapaCse(f, h).etapa;
     const tareas = Plazos.tareas(f, h);
