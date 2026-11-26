@@ -102,7 +102,7 @@
         </select>
         <button class="boton" id="imprimirAgenda">🖨 Imprimir agenda por fiscal</button>
       </div>
-      <p class="ayuda">Los plazos se cuentan desde el 29OCT2026 (inicio del control); lo anterior no se cuenta como atraso. Reglas: la prórroga dura hasta 20 días hábiles (sin sábados, domingos ni feriados) · a la CSE, cada 30 días hasta que lo citen · las demás gestiones (incluidas prórroga y pedir el informe a la CSE), cada 15 días.</p>
+      <p class="ayuda">Los plazos se cuentan desde el 29OCT2026 (inicio del control); lo anterior no se cuenta como atraso. Reglas: la prórroga dura hasta 20 días hábiles (sin sábados, domingos ni feriados) · a la CSE, cada 30 días hábiles hasta que lo citen · las demás gestiones (incluidas prórroga y pedir el informe a la CSE), cada 15 días hábiles.</p>
       <div id="agenda"></div>
     </section>
 
@@ -124,7 +124,7 @@
           <option value="">Vencimiento: todos</option>
           <option value="abiertas">📂 Abiertas o en trámite</option>
           <option value="vencida">🔴 Vencidas</option>
-          <option value="por_vencer">🟡 Vencen en 7 días</option>
+          <option value="por_vencer">🟡 Vencen en 5 días hábiles</option>
           <option value="al_dia">🟢 Al día</option>
           <option value="revision">🔵 En revisión</option>
           <option value="cerrada">⚪ Cerradas</option>
@@ -169,16 +169,17 @@
         <h3>📅 Los plazos</h3>
         <ul>
           <li><b>Prórroga:</b> dura hasta 20 <b>días hábiles</b> (lunes a viernes, sin feriados de Chile; los de 2026 y 2027 ya están cargados y se pueden agregar otros en la columna «Feriados» de la hoja «Listas» del Excel). La app avisa si «Vence la prórroga» queda a más de 20 días de cuando se pidió, y recuerda pedir la siguiente antes de que venza.</li>
-          <li><b>En revisión:</b> cuando el dictamen se va a revisión (estado «EN REVISIÓN» en el Excel), no hay más prórrogas ni plazo de la CSE. Solo queda el seguimiento cada 15 días. Sale en azul 🔵.</li>
-          <li><b>CSE:</b> mientras no lo citen, se pide o reitera cada 30 días. Si la citación ya pasó y no hay asistencia anotada, hay que pedir hora de nuevo.</li>
-          <li><b>Las demás gestiones</b> (también pedir prórroga y pedir el informe a la CSE): cada 15 días desde la última.</li>
-          <li><b>Desde cuándo se cuenta:</b> desde el <b>29OCT2026</b>, día en que empezó el control con esta app. Lo que venció o se atrasó antes no se puede corregir: se cuenta desde ese día (por ejemplo, si la última gestión fue en junio, la próxima vence el 13NOV2026).</li>
+          <li><b>En revisión:</b> cuando el dictamen se va a revisión (estado «EN REVISIÓN» en el Excel), no hay más prórrogas ni plazo de la CSE. Solo queda el seguimiento cada 15 días hábiles. Sale en azul 🔵.</li>
+          <li><b>CSE:</b> mientras no lo citen, se pide o reitera cada 30 días hábiles. Si la citación ya pasó y no hay asistencia anotada, hay que pedir hora de nuevo.</li>
+          <li><b>Las demás gestiones</b> (también pedir prórroga y pedir el informe a la CSE): cada 15 días hábiles desde la última.</li>
+          <li><b>Todo en días hábiles:</b> todos los plazos y los avisos se cuentan de lunes a viernes, sin feriados. Solo «lleva abierta» y la estadística usan días corridos.</li>
+          <li><b>Desde cuándo se cuenta:</b> desde el <b>29OCT2026</b>, día en que empezó el control con esta app. Lo que venció o se atrasó antes no se puede corregir: se cuenta desde ese día (por ejemplo, si la última gestión fue en junio, la próxima vence el 19NOV2026: 15 días hábiles después del 29OCT).</li>
         </ul>
         <h3>🚦 Los colores</h3>
         <ul>
           <li>🔴 <b>Vencida</b> o <b>atrasado:</b> la fecha ya pasó.</li>
-          <li>🟡 <b>Esta semana:</b> 7 días o menos.</li>
-          <li>🟢 <b>Al día:</b> más de 7 días.</li>
+          <li>🟡 <b>Esta semana:</b> 5 días hábiles o menos.</li>
+          <li>🟢 <b>Al día:</b> más de 5 días hábiles.</li>
           <li>🔵 <b>En revisión:</b> el dictamen está en revisión, ya no hay más prórrogas.</li>
           <li>⚪ <b>Cerrada.</b></li>
         </ul>

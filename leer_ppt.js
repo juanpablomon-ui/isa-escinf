@@ -219,20 +219,23 @@
   }
 
   // ---------- Qué revisar en cada ISA (al día de «hoy», en formato AAAA-MM-DD) ----------
-  function semaforo(f, hoy) {
+  // cuenta: cómo contar los días (la app usa días hábiles: { dias, semana: 5, unidad: ['día hábil', 'días hábiles'] })
+  const CORRIDOS = { dias: diasEntre, semana: 7, unidad: ['día', 'días'] };
+  const nDias = (n, cuenta) => n + ' ' + cuenta.unidad[n === 1 ? 0 : 1];
+  function semaforo(f, hoy, cuenta = CORRIDOS) {
     if (f.estadoGrupo === 'Cerrada') return 'cerrada';
     if (!f.vence) return 'sin_fecha';
-    const d = diasEntre(hoy, f.vence);
-    return d < 0 ? 'vencida' : d <= 7 ? 'por_vencer' : 'al_dia';
+    if (f.vence < hoy) return 'vencida';
+    return cuenta.dias(hoy, f.vence) <= cuenta.semana ? 'por_vencer' : 'al_dia';
   }
-  function revisar(f, hoy) {
+  function revisar(f, hoy, cuenta = CORRIDOS) {
     const avisos = [];
     const abierta = f.estadoGrupo !== 'Cerrada';
     const conProrroga = abierta && f.estadoGrupo !== 'En revisión';
     if (conProrroga && f.vence) {
-      const d = diasEntre(hoy, f.vence);
-      if (d < 0) avisos.push({ nivel: 'rojo', texto: `Vencida el ${fechaMilitar(f.vence)} (hace ${-d} día${d === -1 ? '' : 's'}). Revisar si se pidió la prórroga.` });
-      else if (d <= 7) avisos.push({ nivel: 'amarillo', texto: d === 0 ? 'Vence hoy.' : `Vence en ${d} día${d === 1 ? '' : 's'} (${fechaMilitar(f.vence)}).` });
+      const d = f.vence < hoy ? -Math.max(1, -cuenta.dias(hoy, f.vence)) : cuenta.dias(hoy, f.vence);
+      if (d < 0) avisos.push({ nivel: 'rojo', texto: `Vencida el ${fechaMilitar(f.vence)} (hace ${nDias(-d, cuenta)}). Revisar si se pidió la prórroga.` });
+      else if (d <= cuenta.semana) avisos.push({ nivel: 'amarillo', texto: f.vence === hoy ? 'Vence hoy.' : `Vence en ${nDias(d, cuenta)} (${fechaMilitar(f.vence)}).` });
     }
     if (conProrroga && !f.vence) avisos.push({ nivel: 'amarillo', texto: 'No tiene fecha de vencimiento en la lámina.' });
     if (abierta && !f.proximas.length) avisos.push({ nivel: 'amarillo', texto: 'No tiene próximas diligencias.' });

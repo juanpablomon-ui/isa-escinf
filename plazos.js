@@ -1,16 +1,17 @@
 // Plazos de las ISA (reglas del S-1) y tipo de cada diligencia.
 //  · La prórroga dura hasta 20 días.
-//  · Mientras no lo citen, a la CSE se le pide o reitera cada 30 días.
-//  · Todo lo demás (también pedir el informe a la CSE y pedir prórroga) cada 15 días.
+//  · Mientras no lo citen, a la CSE se le pide o reitera cada 30 días hábiles.
+//  · Todo lo demás (también pedir el informe a la CSE y pedir prórroga) cada 15 días hábiles.
+//  Todo se cuenta en días hábiles (lunes a viernes, sin feriados).
 (function (raiz) {
   'use strict';
   const L = typeof module !== 'undefined' && module.exports ? require('./leer_ppt.js') : raiz.LeerPpt;
   const { normal, diasEntre, fechaMilitar } = L;
 
   // inicioControl: los plazos se cuentan desde este día, no hacia atrás (lo anterior ya no se puede corregir)
-  // prorrogaMax se cuenta en días hábiles (lunes a viernes, sin feriados); cse y gestion, en días corridos.
+  // Todos los plazos en días hábiles (lunes a viernes, sin feriados). semana: aviso amarillo con 5 días hábiles o menos.
   // feriadosExtra: los que se agregan en la hoja «Listas» del Excel (columna «Feriados»).
-  const REGLAS = { prorrogaMax: 20, cse: 30, gestion: 15, semana: 7, inicioControl: '2026-10-29', feriadosExtra: [] };
+  const REGLAS = { prorrogaMax: 20, cse: 30, gestion: 15, semana: 5, inicioControl: '2026-10-29', feriadosExtra: [] };
   // Feriados nacionales de Chile (los que caen en fin de semana no cambian nada, pero quedan anotados)
   const FERIADOS = [
     '2026-01-01', '2026-04-03', '2026-04-04', '2026-05-01', '2026-05-21', '2026-06-21', '2026-06-29', '2026-07-16',
@@ -123,8 +124,9 @@
   }
 
   function estadoPlazo(limite, hoy) {
-    const d = diasEntre(hoy, limite);
-    return { dias: d, estado: d < 0 ? 'atrasado' : d <= REGLAS.semana ? 'semana' : 'al_dia' };
+    // días hábiles que faltan (negativo: días hábiles de atraso; si vence en fin de semana y ya pasó, al menos 1)
+    const d = limite < hoy ? -Math.max(1, -diasHabiles(hoy, limite)) : diasHabiles(hoy, limite);
+    return { dias: d, estado: limite < hoy ? 'atrasado' : d <= REGLAS.semana ? 'semana' : 'al_dia' };
   }
 
   // Lo que le toca a la ISA: [{que, limite, estado, dias, regla}]
@@ -145,17 +147,17 @@
     if (!enRevision && cse.etapa === 'Sin citar') {
       const base = desdeControl(cse.desde || f.inicio);
       if (base) {
-        const limite = sumarDias(base, REGLAS.cse);
-        lista.push({ que: cse.noAsistio ? 'Pedir nueva hora a la CSE (la citación ya pasó)' : 'Reiterar la solicitud a la CSE', limite, regla: 'CSE cada 30 días', desde: base, ...estadoPlazo(limite, hoy) });
+        const limite = sumarHabiles(base, REGLAS.cse);
+        lista.push({ que: cse.noAsistio ? 'Pedir nueva hora a la CSE (la citación ya pasó)' : 'Reiterar la solicitud a la CSE', limite, regla: 'CSE cada 30 días hábiles', desde: base, ...estadoPlazo(limite, hoy) });
       }
     }
     const gestiones = hechas.filter((d) => !PIDE_CSE.includes(d.tipo) && d.tipo !== 'Citación CSE').map((d) => d.fecha).sort();
     const base = desdeControl(gestiones.pop() || f.inicio);
     if (base) {
-      const limite = sumarDias(base, REGLAS.gestion);
+      const limite = sumarHabiles(base, REGLAS.gestion);
       const sugerida = f.proximas.find((p) => !PIDE_CSE.includes(p.tipo));
       const que = enRevision ? 'Seguimiento de la revisión' : cse.etapa === 'Asistió, espera informe' ? 'Pedir el informe a la CSE u otra gestión' : 'Próxima gestión';
-      lista.push({ que: que + (sugerida ? ': ' + (sugerida.resto || sugerida.texto) : ''), limite, regla: 'gestión cada 15 días', desde: base, ...estadoPlazo(limite, hoy) });
+      lista.push({ que: que + (sugerida ? ': ' + (sugerida.resto || sugerida.texto) : ''), limite, regla: 'gestión cada 15 días hábiles', desde: base, ...estadoPlazo(limite, hoy) });
     }
     for (const p of f.proximas) {
       if (p.fecha && p.fecha >= hoy) lista.push({ que: 'Programada: ' + (p.resto || p.texto), limite: p.fecha, regla: 'programada', ...estadoPlazo(p.fecha, hoy) });
@@ -193,11 +195,12 @@
   // Vencimiento para el semáforo: si venció antes del inicio del control, se cuenta desde ese día
   const venceEfectivo = (f) => (f.vence && f.estadoGrupo !== 'En revisión' ? desdeControl(f.vence) : '');
   const conVenceEfectivo = (f) => ({ ...f, vence: venceEfectivo(f) });
-  const semaforo = (f, hoy) => (f.estadoGrupo === 'En revisión' ? 'revision' : L.semaforo(conVenceEfectivo(f), hoy));
+  const HABILES = { dias: (a, b) => diasHabiles(a, b), semana: REGLAS.semana, unidad: ['día hábil', 'días hábiles'] };
+  const semaforo = (f, hoy) => (f.estadoGrupo === 'En revisión' ? 'revision' : L.semaforo(conVenceEfectivo(f), hoy, HABILES));
   // Días que lleva abierta (desde la fecha de inicio); en las cerradas no se sabe la fecha de cierre
   const diasAbierta = (f, hoy) => (f.inicio && f.estadoGrupo !== 'Cerrada' ? Math.max(0, diasEntre(f.inicio, hoy)) : null);
 
-  const Plazos = { REGLAS, FERIADOS, esHabil, diasHabiles, sumarHabiles, TIPOS, clasificar, fechaDiligencia, completar, etapaCse, tareas, revisar, sumarDias, venceEfectivo, conVenceEfectivo, semaforo, diasAbierta };
+  const Plazos = { REGLAS, HABILES, FERIADOS, esHabil, diasHabiles, sumarHabiles, TIPOS, clasificar, fechaDiligencia, completar, etapaCse, tareas, revisar, sumarDias, venceEfectivo, conVenceEfectivo, semaforo, diasAbierta };
   if (typeof module !== 'undefined' && module.exports) module.exports = Plazos;
   else raiz.Plazos = Plazos;
 })(this);

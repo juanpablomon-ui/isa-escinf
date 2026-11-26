@@ -5,7 +5,7 @@
   const CLAVE = 'isa_escinf_datos';
   const SEMAFORO = {
     vencida: { texto: 'Vencida', punto: '🔴' },
-    por_vencer: { texto: 'Vence en 7 días', punto: '🟡' },
+    por_vencer: { texto: 'Vence en 5 días hábiles', punto: '🟡' },
     al_dia: { texto: 'Al día', punto: '🟢' },
     sin_fecha: { texto: 'Sin fecha de vencimiento', punto: '⚪' },
     cerrada: { texto: 'Cerrada', punto: '⚪' },
@@ -22,7 +22,7 @@
   const vacio = (t) => !String(t || '').trim() || /^-\.?-$/.test(String(t).trim());
   const deExcel = () => estado.datos && estado.datos.fuente === 'excel';
   const numero = (f) => (deExcel() ? 'N.° ' : 'Lámina ') + f.lamina;
-  const avisos = (f, h) => [...LeerPpt.revisar(Plazos.conVenceEfectivo(f), h), ...Plazos.revisar(f, h)];
+  const avisos = (f, h) => [...LeerPpt.revisar(Plazos.conVenceEfectivo(f), h, Plazos.HABILES), ...Plazos.revisar(f, h)];
   const INICIO = () => fechaMilitar(Plazos.REGLAS.inicioControl);
   // «1 año y 3 meses», «4 meses», «12 días»
   function duracion(dias) {
@@ -35,7 +35,9 @@
   // Tareas que exigen algo (las «programadas» son solo recordatorio)
   const atrasos = (f, h) => Plazos.tareas(f, h).filter((t) => t.estado === 'atrasado' && t.regla !== 'programada');
   const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p || s + 's');
-  const cuando = (dias) => dias < 0 ? `atrasado ${plural(-dias, 'día')}` : dias === 0 ? 'hoy' : `en ${plural(dias, 'día')}`;
+  // Todos los plazos se cuentan en días hábiles
+  const habiles = (n) => plural(n, 'día hábil', 'días hábiles');
+  const cuando = (dias) => dias < 0 ? `atrasado ${habiles(-dias)}` : dias === 0 ? 'hoy' : `en ${habiles(dias)}`;
 
   // ---------- Guardar / recuperar (solo si el usuario lo pide) ----------
   function guardar(datos) {
@@ -136,8 +138,8 @@
     else if (s === 'revision') derecha = '<b class="txt-azul">🔵 En revisión</b><small>sin más prórrogas</small>';
     else if (!f.vence) derecha = '<b>Sin fecha</b><small>de vencimiento</small>';
     else {
-      const d = diasEntre(h, Plazos.venceEfectivo(f));
-      const txt = (Plazos.venceEfectivo(f) !== f.vence ? `<span class="ayuda">venció antes del ${INICIO()}</span><br>` : '') + (d < 0 ? `<span class="txt-rojo">venció hace ${d === -1 ? '1 día' : -d + ' d'}</span>` : d === 0 ? '<span class="txt-amarillo">vence hoy</span>' : d <= 7 ? `<span class="txt-amarillo">vence en ${d} d</span>` : `vence en ${d} d`);
+      const ve = Plazos.venceEfectivo(f), d = ve < h ? -Math.max(1, -Plazos.diasHabiles(h, ve)) : Plazos.diasHabiles(h, ve);
+      const txt = (ve !== f.vence ? `<span class="ayuda">venció antes del ${INICIO()}</span><br>` : '') + (ve < h ? `<span class="txt-rojo">venció hace ${habiles(-d)}</span>` : ve === h ? '<span class="txt-amarillo">vence hoy</span>' : d <= Plazos.REGLAS.semana ? `<span class="txt-amarillo">vence en ${habiles(d)}</span>` : `vence en ${habiles(d)}`);
       derecha = `<b>${SEMAFORO[s].punto} ${fechaMilitar(f.vence)}</b><small>${txt}</small>`;
     }
     const atr = atrasos(f, h).filter((t) => !t.regla.startsWith('prórroga'));
@@ -196,7 +198,7 @@
       ['', fs.length, 'ISA en total', ''],
       ['abiertas', abiertas.length, 'abiertas o en trámite', ''],
       ['vencida', por('vencida'), 'vencidas', 'rojo'],
-      ['por_vencer', por('por_vencer'), 'vencen en 7 días', 'amarillo'],
+      ['por_vencer', por('por_vencer'), 'vencen en 5 días hábiles', 'amarillo'],
       ['atrasos', fs.filter((f) => atrasos(f, h).length).length, 'con plazos atrasados', 'rojo'],
       ['revision', por('revision'), 'en revisión', ''],
       ['cerrada', por('cerrada'), 'cerradas', '']
@@ -382,7 +384,7 @@
       let cuandoTxt = '';
       if (p.fecha) {
         const d = diasEntre(h, p.fecha);
-        cuandoTxt = d < 0 ? `<span class="cuando-prox pasada">fecha ya pasada</span>` : `<span class="cuando-prox">${d === 0 ? 'hoy' : 'en ' + plural(d, 'día')}</span>`;
+        cuandoTxt = d < 0 ? `<span class="cuando-prox pasada">fecha ya pasada</span>` : `<span class="cuando-prox">${d === 0 ? 'hoy' : 'en ' + habiles(Plazos.diasHabiles(h, p.fecha))}</span>`;
       }
       return `<li><div class="fecha-prox">${p.fecha ? fechaMilitar(p.fecha) : 'Sin fecha'}${cuandoTxt}</div><div class="texto-prox">${esc(p.fecha ? p.resto || p.texto : p.texto)}<span class="etiqueta">${esc(p.tipo)}</span></div></li>`;
     }).join('');
@@ -402,7 +404,7 @@
     let venceTxt = '—';
     if (f.vence) {
       const d = diasEntre(h, Plazos.venceEfectivo(f));
-      venceTxt = fechaMilitar(f.vence) + (s === 'cerrada' ? '' : s === 'revision' ? ' — no aplica: la ISA está en revisión' : Plazos.venceEfectivo(f) !== f.vence ? ` (venció antes del ${INICIO()}; se cuenta desde ese día${d < 0 ? ': atrasado ' + plural(-d, 'día') : ''})` : d < 0 ? ` (venció hace ${plural(-d, 'día')})` : d === 0 ? ' (hoy)' : ` (en ${plural(Plazos.diasHabiles(h, f.vence), 'día hábil', 'días hábiles')}; ${plural(d, 'día')} corridos)`);
+      venceTxt = fechaMilitar(f.vence) + (s === 'cerrada' ? '' : s === 'revision' ? ' — no aplica: la ISA está en revisión' : Plazos.venceEfectivo(f) !== f.vence ? ` (venció antes del ${INICIO()}; se cuenta desde ese día${d < 0 ? ': atrasado ' + habiles(Math.max(1, -Plazos.diasHabiles(h, Plazos.venceEfectivo(f)))) : ''})` : d < 0 ? ` (venció hace ${habiles(Math.max(1, -Plazos.diasHabiles(h, f.vence)))})` : d === 0 ? ' (hoy)' : ` (en ${plural(Plazos.diasHabiles(h, f.vence), 'día hábil', 'días hábiles')}; ${plural(d, 'día')} corridos)`);
     }
     const cse = Plazos.etapaCse(f, h).etapa;
     const tareas = Plazos.tareas(f, h);
@@ -485,7 +487,7 @@
     const ultimaDe = (f) => f.ultimas.filter((u) => u.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha)).pop() || f.ultimas[f.ultimas.length - 1];
     $('impresion').innerHTML = `
       <h1>Investigaciones sumarias ESCINF — resumen al ${fechaMilitar(h)}</h1>
-      <p>${esc(d.archivo)} · ${d.fichas.length} ISA · ${por('vencida')} vencidas · ${por('por_vencer')} vencen en 7 días · ${por('al_dia')} al día · ${por('cerrada')} cerradas</p>
+      <p>${esc(d.archivo)} · ${d.fichas.length} ISA · ${por('vencida')} vencidas · ${por('por_vencer')} vencen en 5 días hábiles · ${por('al_dia')} al día · ${por('cerrada')} cerradas</p>
       <table><thead><tr><th></th><th>Afectado / ISA</th><th>Unidad</th><th>Tipo</th><th>Estado</th><th>Fiscal</th><th>Prór.</th><th>Vence</th><th>Abierta</th><th>Última diligencia</th><th>Próxima diligencia</th><th>Plazos atrasados</th></tr></thead>
       <tbody>${orden.map((f) => { const s = semaforo(f, h), u = ultimaDe(f); return `<tr><td>${SEMAFORO[s].punto}</td><td>${esc(f.titulo)}</td><td>${esc(f.unidad)}</td><td>${esc(f.tipoGrupo)}</td><td>${esc(f.estadoGrupo)}</td><td>${esc(f.fiscal)}</td><td>${f.prorrogas ?? ''}</td><td>${f.vence ? fechaMilitar(f.vence) : ''}</td><td>${diasAbierta(f, h) != null ? plural(diasAbierta(f, h), 'día') : ''}</td><td>${u ? (u.fecha ? fechaMilitar(u.fecha) + ' ' : '') + esc(u.resto || u.texto) : ''}</td><td>${esc(f.proximas.map((p) => p.texto).join('\n'))}</td><td>${esc(atrasos(f, h).map((t) => t.que).join('\n'))}</td></tr>`; }).join('')}</tbody></table>`;
     window.print();
@@ -497,7 +499,7 @@
     $('impresion').innerHTML = grupos.map((g) => `
       <div class="pagina">
         <h1>Agenda de ISA — ${esc(g.nombre)}</h1>
-        <p>Al ${fechaMilitar(h)} · plazos atrasados y de los próximos 7 días · Reglas: prórroga hasta 20 días; CSE cada 30 días hasta que lo citen; demás gestiones cada 15 días.</p>
+        <p>Al ${fechaMilitar(h)} · plazos atrasados y de los próximos 5 días hábiles · Reglas (en días hábiles): prórroga hasta 20; CSE cada 30 hasta que lo citen; demás gestiones cada 15.</p>
         <table><thead><tr><th>✔</th><th>Plazo</th><th>ISA</th><th>Qué hacer</th><th>Regla</th></tr></thead>
         <tbody>${g.tareas.map((t) => `<tr><td>☐</td><td>${PLAZO[t.estado]} ${fechaMilitar(t.limite)}<br>${cuando(t.dias)}</td><td>${esc(t.f.titulo)}</td><td>${esc(t.que)}</td><td>${esc(t.regla)}</td></tr>`).join('')}</tbody></table>
         <h2>Sus ISA</h2>
@@ -526,7 +528,7 @@
     const d = estado.datos, h = hoy();
     const por = (s) => d.fichas.filter((f) => semaforo(f, h) === s).length;
     const lams = [`<div class="portada"><h1>INVESTIGACIONES SUMARIAS</h1><p class="fecha-portada">${fechaMilitar(h)}</p>
-      <div class="resumen">${[[d.fichas.length, 'ISA'], [d.fichas.filter((f) => f.estadoGrupo !== 'Cerrada').length, 'abiertas'], [por('vencida'), 'vencidas'], [por('por_vencer'), 'vencen en 7 días'], [d.fichas.filter((f) => atrasos(f, h).length).length, 'con plazos atrasados']]
+      <div class="resumen">${[[d.fichas.length, 'ISA'], [d.fichas.filter((f) => f.estadoGrupo !== 'Cerrada').length, 'abiertas'], [por('vencida'), 'vencidas'], [por('por_vencer'), 'vencen en 5 días hábiles'], [d.fichas.filter((f) => atrasos(f, h).length).length, 'con plazos atrasados']]
         .map(([n, t]) => `<div class="cifra"><b>${n}</b><span>${t}</span></div>`).join('')}</div></div>`];
     lams.push('<h2>📈 Estadística de las ISA abiertas</h2>' + estadisticaHtml());
     for (const f of d.fichas.slice().sort((a, b) => a.lamina - b.lamina)) lams.push(contenidoFicha(f, 'expo'));
