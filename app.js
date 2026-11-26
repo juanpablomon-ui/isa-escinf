@@ -81,6 +81,7 @@
 
   // ---------- Mostrar ----------
   function mostrarDatos(datos) {
+    Plazos.REGLAS.feriadosExtra = datos.feriados || [];
     estado.datos = datos;
     $('bienvenida').hidden = true;
     $('pestanas').hidden = false;
@@ -139,7 +140,7 @@
       const txt = (Plazos.venceEfectivo(f) !== f.vence ? `<span class="ayuda">venció antes del ${INICIO()}</span><br>` : '') + (d < 0 ? `<span class="txt-rojo">venció hace ${d === -1 ? '1 día' : -d + ' d'}</span>` : d === 0 ? '<span class="txt-amarillo">vence hoy</span>' : d <= 7 ? `<span class="txt-amarillo">vence en ${d} d</span>` : `vence en ${d} d`);
       derecha = `<b>${SEMAFORO[s].punto} ${fechaMilitar(f.vence)}</b><small>${txt}</small>`;
     }
-    const atr = atrasos(f, h).filter((t) => t.regla !== 'prórroga');
+    const atr = atrasos(f, h).filter((t) => !t.regla.startsWith('prórroga'));
     const prox = f.proximas[0];
     return `<button class="item ${s}" data-id="${f.id}">
       <span class="nombre">${marcar(f.titulo)}</span>
@@ -401,7 +402,7 @@
     let venceTxt = '—';
     if (f.vence) {
       const d = diasEntre(h, Plazos.venceEfectivo(f));
-      venceTxt = fechaMilitar(f.vence) + (s === 'cerrada' ? '' : s === 'revision' ? ' — no aplica: la ISA está en revisión' : Plazos.venceEfectivo(f) !== f.vence ? ` (venció antes del ${INICIO()}; se cuenta desde ese día${d < 0 ? ': atrasado ' + plural(-d, 'día') : ''})` : d < 0 ? ` (venció hace ${plural(-d, 'día')})` : d === 0 ? ' (hoy)' : ` (en ${plural(d, 'día')})`);
+      venceTxt = fechaMilitar(f.vence) + (s === 'cerrada' ? '' : s === 'revision' ? ' — no aplica: la ISA está en revisión' : Plazos.venceEfectivo(f) !== f.vence ? ` (venció antes del ${INICIO()}; se cuenta desde ese día${d < 0 ? ': atrasado ' + plural(-d, 'día') : ''})` : d < 0 ? ` (venció hace ${plural(-d, 'día')})` : d === 0 ? ' (hoy)' : ` (en ${plural(Plazos.diasHabiles(h, f.vence), 'día hábil', 'días hábiles')}; ${plural(d, 'día')} corridos)`);
     }
     const cse = Plazos.etapaCse(f, h).etapa;
     const tareas = Plazos.tareas(f, h);

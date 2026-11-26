@@ -102,7 +102,7 @@
         </select>
         <button class="boton" id="imprimirAgenda">🖨 Imprimir agenda por fiscal</button>
       </div>
-      <p class="ayuda">Los plazos se cuentan desde el 29OCT2026 (inicio del control); lo anterior no se cuenta como atraso. Reglas: la prórroga dura hasta 20 días · a la CSE, cada 30 días hasta que lo citen · las demás gestiones (incluidas prórroga y pedir el informe a la CSE), cada 15 días.</p>
+      <p class="ayuda">Los plazos se cuentan desde el 29OCT2026 (inicio del control); lo anterior no se cuenta como atraso. Reglas: la prórroga dura hasta 20 días hábiles (sin sábados, domingos ni feriados) · a la CSE, cada 30 días hasta que lo citen · las demás gestiones (incluidas prórroga y pedir el informe a la CSE), cada 15 días.</p>
       <div id="agenda"></div>
     </section>
 
@@ -168,7 +168,7 @@
         <p>Lee el Excel de las investigaciones sumarias (hoja «ISA», una fila por ISA; hoja «Diligencias», una fila por diligencia) y las ordena para consultarlas rápido. No cambia el Excel: si algo está mal, se corrige en el Excel y se vuelve a cargar.</p>
         <h3>📅 Los plazos</h3>
         <ul>
-          <li><b>Prórroga:</b> dura hasta 20 días. La app avisa si «Vence la prórroga» queda a más de 20 días de cuando se pidió, y recuerda pedir la siguiente antes de que venza.</li>
+          <li><b>Prórroga:</b> dura hasta 20 <b>días hábiles</b> (lunes a viernes, sin feriados de Chile; los de 2026 y 2027 ya están cargados y se pueden agregar otros en la columna «Feriados» de la hoja «Listas» del Excel). La app avisa si «Vence la prórroga» queda a más de 20 días de cuando se pidió, y recuerda pedir la siguiente antes de que venza.</li>
           <li><b>En revisión:</b> cuando el dictamen se va a revisión (estado «EN REVISIÓN» en el Excel), no hay más prórrogas ni plazo de la CSE. Solo queda el seguimiento cada 15 días. Sale en azul 🔵.</li>
           <li><b>CSE:</b> mientras no lo citen, se pide o reitera cada 30 días. Si la citación ya pasó y no hay asistencia anotada, hay que pedir hora de nuevo.</li>
           <li><b>Las demás gestiones</b> (también pedir prórroga y pedir el informe a la CSE): cada 15 días desde la última.</li>

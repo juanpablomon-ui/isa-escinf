@@ -129,11 +129,11 @@
     ['   Asistencia CSE: el afectado fue a la CSE. Desde ahí se pide el informe.'],
     ['   Pide informe CSE: pedir o reiterar el informe a la CSE (cuenta como gestión de 15 días).'],
     ['   Informe CSE recibido: llegó el informe.'],
-    ['   Prórroga: pedir prórroga (cuenta como gestión de 15 días). La prórroga dura hasta 20 días.'],
+    ['   Prórroga: pedir prórroga (cuenta como gestión de 15 días). La prórroga dura hasta 20 días hábiles.'],
     ['   Otra gestión: todo lo demás (oficios, declaraciones, CSD, antecedentes…). Cada 15 días.'],
     [''],
     ['Plazos que revisa la app', 1],
-    ['   · La prórroga dura hasta 20 días: «Vence la prórroga» no puede estar a más de 20 días de cuando se pidió.'],
+    ['   · La prórroga dura hasta 20 días hábiles (sin sábados, domingos ni feriados): «Vence la prórroga» no puede estar a más de 20 días hábiles de cuando se pidió.'],
     ['   · Mientras no lo citen: solicitud o reiteración a la CSE cada 30 días.'],
     ['   · Todas las demás gestiones (incluidas prórroga y pedir el informe a la CSE): cada 15 días.'],
     ['   · Estado EN REVISIÓN (el dictamen se fue a revisión): no hay más prórrogas ni plazo de la CSE; seguimiento cada 15 días.'],
@@ -327,12 +327,19 @@
       P.completar(f, anioRef);
     }
     const tablas = [];
+    // Feriados extra: columna «Feriados» de la hoja «Listas» (para contar los días hábiles de la prórroga)
+    const feriados = [];
+    const listas = filasDe(XLSX, libro, 'Listas');
+    if (listas && listas.length) {
+      const c = listas[0].findIndex((t) => claveTitulo(t) === 'FERIADOS');
+      if (c >= 0) for (const fila of listas.slice(1)) { const iso = fechaDeCelda(fila[c], anioRef); if (iso) feriados.push(iso); }
+    }
     const jud = filasDe(XLSX, libro, HOJA_JUD);
     if (jud && jud.length) {
       const filas = jud.map((f) => f.map(texto)).filter((f) => f.some(Boolean));
       if (filas.length) tablas.push({ titulo: 'Procesos judiciales', lamina: 0, titulos: filas[0], filas: filas.slice(1) });
     }
-    return { fuente: 'excel', archivo: nombreArchivo || '', fechaExpo: '', cargado: new Date().toISOString(), fichas, tablas, sinIsa };
+    return { fuente: 'excel', archivo: nombreArchivo || '', fechaExpo: '', cargado: new Date().toISOString(), fichas, tablas, sinIsa, feriados };
   }
 
   const Excel = { armarLibro, escribir, leer, fechaDeCelda, aSerie, deSerie, HOJA_ISA, HOJA_DIL, COL_ISA, COL_DIL };

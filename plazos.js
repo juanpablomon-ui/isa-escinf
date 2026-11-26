@@ -8,10 +8,40 @@
   const { normal, diasEntre, fechaMilitar } = L;
 
   // inicioControl: los plazos se cuentan desde este día, no hacia atrás (lo anterior ya no se puede corregir)
-  const REGLAS = { prorrogaMax: 20, cse: 30, gestion: 15, semana: 7, inicioControl: '2026-10-29' };
+  // prorrogaMax se cuenta en días hábiles (lunes a viernes, sin feriados); cse y gestion, en días corridos.
+  // feriadosExtra: los que se agregan en la hoja «Listas» del Excel (columna «Feriados»).
+  const REGLAS = { prorrogaMax: 20, cse: 30, gestion: 15, semana: 7, inicioControl: '2026-10-29', feriadosExtra: [] };
+  // Feriados nacionales de Chile (los que caen en fin de semana no cambian nada, pero quedan anotados)
+  const FERIADOS = [
+    '2026-01-01', '2026-04-03', '2026-04-04', '2026-05-01', '2026-05-21', '2026-06-21', '2026-06-29', '2026-07-16',
+    '2026-08-15', '2026-09-18', '2026-09-19', '2026-10-12', '2026-10-31', '2026-11-01', '2026-12-08', '2026-12-25',
+    '2027-01-01', '2027-03-26', '2027-03-27', '2027-05-01', '2027-05-21', '2027-06-21', '2027-06-28', '2027-07-16',
+    '2027-08-15', '2027-09-18', '2027-09-19', '2027-10-11', '2027-10-31', '2027-11-01', '2027-12-08', '2027-12-25'
+  ];
   const desdeControl = (iso) => (iso && iso > REGLAS.inicioControl ? iso : REGLAS.inicioControl);
   const TIPOS = ['Solicitud CSE', 'Reiteración CSE', 'Citación CSE', 'Asistencia CSE', 'Pide informe CSE', 'Informe CSE recibido', 'Prórroga', 'Otra gestión'];
   const PIDE_CSE = ['Solicitud CSE', 'Reiteración CSE'];
+
+  // ---------- Días hábiles ----------
+  const esHabil = (iso) => {
+    const [a, m, d] = iso.split('-').map(Number);
+    const dia = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
+    return dia !== 0 && dia !== 6 && !FERIADOS.includes(iso) && !REGLAS.feriadosExtra.includes(iso);
+  };
+  // Días hábiles desde el día siguiente a «desde» hasta «hasta» inclusive (negativo si «hasta» es anterior)
+  function diasHabiles(desde, hasta) {
+    if (hasta === desde) return 0;
+    const signo = hasta > desde ? 1 : -1;
+    let n = 0, f = desde;
+    while (f !== hasta) { f = sumarDias(f, signo); if (esHabil(f)) n += signo; }
+    return n;
+  }
+  // El día en que se cumplen n días hábiles contados desde el siguiente a «iso»
+  function sumarHabiles(iso, n) {
+    let f = iso;
+    while (n > 0) { f = sumarDias(f, 1); if (esHabil(f)) n--; }
+    return f;
+  }
 
   const sumarDias = (iso, n) => {
     const [a, m, d] = iso.split('-').map(Number);
@@ -106,7 +136,10 @@
     // Si la próxima prórroga ya está anotada como pendiente, basta con esa
     if (!enRevision && f.vence && !f.proximas.some((p) => p.tipo === 'Prórroga' && p.fecha && p.fecha <= f.vence && p.fecha >= hoy)) {
       const limite = desdeControl(f.vence);
-      lista.push({ que: `Pedir prórroga${f.prorrogas != null ? ' N.° ' + (f.prorrogas + 1) : ''} (${limite === f.vence ? 'antes de que venza' : 'venció antes del ' + fechaMilitar(REGLAS.inicioControl)})`, limite, regla: 'prórroga', ...estadoPlazo(limite, hoy) });
+      // si ya pasó, la nueva se cuenta desde hoy
+      const pedida = limite < hoy ? hoy : limite;
+      const nueva = sumarHabiles(pedida, REGLAS.prorrogaMax);
+      lista.push({ que: `Pedir prórroga${f.prorrogas != null ? ' N.° ' + (f.prorrogas + 1) : ''} (${limite === f.vence ? 'antes de que venza' : 'venció antes del ' + fechaMilitar(REGLAS.inicioControl)}). Si se pide ${pedida === hoy ? 'hoy' : 'ese día'}, la nueva puede vencer hasta el ${fechaMilitar(nueva)}`, limite, regla: `prórroga, hasta ${REGLAS.prorrogaMax} días hábiles`, ...estadoPlazo(limite, hoy) });
     }
     const cse = etapaCse(f, hoy);
     if (!enRevision && cse.etapa === 'Sin citar') {
@@ -137,15 +170,15 @@
     const ultimaPr = f.diligencias.filter((d) => d.hecha && d.tipo === 'Prórroga' && d.fecha).map((d) => d.fecha).sort().pop();
     if (f.estadoGrupo !== 'En revisión' && f.vence) {
       const desde = ultimaPr && ultimaPr <= f.vence ? ultimaPr : hoy;
-      const largo = diasEntre(desde, f.vence);
+      const largo = diasHabiles(desde, f.vence);
       if (largo > REGLAS.prorrogaMax) {
         avisos.push({ nivel: 'amarillo', texto: ultimaPr && desde === ultimaPr
-          ? `La prórroga pedida el ${fechaMilitar(ultimaPr)} vence el ${fechaMilitar(f.vence)}: son ${largo} días (máximo ${REGLAS.prorrogaMax}).`
-          : `Vence el ${fechaMilitar(f.vence)}, en ${largo} días: una prórroga dura hasta ${REGLAS.prorrogaMax}. Revisar la fecha.` });
+          ? `La prórroga pedida el ${fechaMilitar(ultimaPr)} vence el ${fechaMilitar(f.vence)}: son ${largo} días hábiles (máximo ${REGLAS.prorrogaMax}). Revise la fecha.`
+          : `Vence el ${fechaMilitar(f.vence)}, en ${largo} días hábiles: una prórroga dura hasta ${REGLAS.prorrogaMax} días hábiles. Revise la fecha.` });
       }
     }
     for (const t of tareas(f, hoy)) {
-      if (t.estado === 'atrasado' && t.regla !== 'prórroga' && t.regla !== 'programada') {
+      if (t.estado === 'atrasado' && !t.regla.startsWith('prórroga') && t.regla !== 'programada') {
         avisos.push({ nivel: 'rojo', texto: `${t.que}: atrasado ${-t.dias} día${t.dias === -1 ? '' : 's'} (${t.regla}, desde el ${fechaMilitar(t.desde)}).` });
       }
     }
@@ -164,7 +197,7 @@
   // Días que lleva abierta (desde la fecha de inicio); en las cerradas no se sabe la fecha de cierre
   const diasAbierta = (f, hoy) => (f.inicio && f.estadoGrupo !== 'Cerrada' ? Math.max(0, diasEntre(f.inicio, hoy)) : null);
 
-  const Plazos = { REGLAS, TIPOS, clasificar, fechaDiligencia, completar, etapaCse, tareas, revisar, sumarDias, venceEfectivo, conVenceEfectivo, semaforo, diasAbierta };
+  const Plazos = { REGLAS, FERIADOS, esHabil, diasHabiles, sumarHabiles, TIPOS, clasificar, fechaDiligencia, completar, etapaCse, tareas, revisar, sumarDias, venceEfectivo, conVenceEfectivo, semaforo, diasAbierta };
   if (typeof module !== 'undefined' && module.exports) module.exports = Plazos;
   else raiz.Plazos = Plazos;
 })(this);
