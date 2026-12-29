@@ -18,33 +18,42 @@
   <header class="barra">
     <div class="marca">
       <span class="escudo">📁</span>
-      <div>
-        <h1>ISA ESCINF</h1>
-        <p id="fuente">Consulta rápida de las investigaciones sumarias</p>
+      <h1>ISA ESCINF</h1>
+    </div>
+    <!-- Menú de secciones: el botón muestra la sección en que se está -->
+    <div class="desplegable secciones" id="secciones" hidden>
+      <button class="abre-secciones" aria-expanded="false" aria-controls="pestanas"><i id="iconoSeccion">📊</i><span id="nombreSeccion">Tablero</span><b class="flecha">▾</b></button>
+      <nav class="menu" id="pestanas">
+        <button data-vista="tablero" class="activa"><i>📊</i><span>Tablero</span></button>
+        <button data-vista="agenda"><i>📅</i><span>Agenda</span><b id="nAtrasos" class="globo"></b></button>
+        <button data-vista="estadistica"><i>📈</i><span>Estadística</span></button>
+        <button data-vista="buscar"><i>🔎</i><span>Buscar ISA</span></button>
+        <button data-vista="fiscales"><i>👤</i><span>Por fiscal</span></button>
+        <button data-vista="judiciales" id="pestanaJudiciales"><i>⚖️</i><span>Procesos judiciales</span></button>
+        <button data-vista="revisar"><i>⚠️</i><span>Revisar planilla</span><b id="nRevisar" class="globo"></b></button>
+        <button data-vista="que-es"><i>❔</i><span>¿Qué es?</span></button>
+      </nav>
+    </div>
+    <label class="boton principal cargar">📂 Cargar Excel
+      <input type="file" id="archivo" accept=".xlsx,.pptx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+    </label>
+    <button class="boton oscuro" id="btnInfografia" hidden title="Imagen con el resumen del día, para mandar por WhatsApp">🖼 Infografía</button>
+    <div class="desplegable mas" id="mas" hidden>
+      <button class="boton oscuro" aria-expanded="false" aria-controls="menuMas">⋯ Más <b class="flecha">▾</b></button>
+      <div class="menu derecha" id="menuMas">
+        <h6>Presentar</h6>
+        <button id="exponer"><i>📽</i><span>Exponer</span></button>
+        <h6>Imprimir</h6>
+        <button id="imprimir"><i>🖨</i><span>Resumen</span></button>
+        <button id="menuAgenda"><i>🖨</i><span>Agenda por fiscal</span></button>
+        <button id="menuEstadistica"><i>🖨</i><span>Estadística</span></button>
+        <h6>Datos</h6>
+        <button id="pasarExcel" hidden title="Arma el Excel con las ISA de este PowerPoint"><i>📤</i><span>Pasar a Excel</span></button>
+        <button id="olvidar" hidden title="Borra los datos guardados en este computador"><i>🗑</i><span>Olvidar datos</span></button>
+        <p id="fuente"></p>
       </div>
     </div>
-    <div class="acciones">
-      <label class="boton principal">📂 Cargar Excel
-        <input type="file" id="archivo" accept=".xlsx,.pptx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
-      </label>
-      <button class="boton" id="btnInfografia" hidden title="Imagen con el resumen del día, para mandar por WhatsApp">🖼 Infografía</button>
-      <button class="boton" id="exponer" hidden>📽 Exponer</button>
-      <button class="boton" id="imprimir" hidden>🖨 Imprimir resumen</button>
-      <button class="boton" id="pasarExcel" hidden title="Arma el Excel con las ISA de este PowerPoint">📤 Pasar a Excel</button>
-      <button class="boton" id="olvidar" hidden title="Borra los datos guardados en este computador">🗑 Olvidar datos</button>
-    </div>
   </header>
-
-  <nav class="pestanas" id="pestanas" hidden>
-    <button data-vista="tablero" class="activa">📊 Tablero</button>
-    <button data-vista="agenda">📅 Agenda <span id="nAtrasos" class="globo"></span></button>
-    <button data-vista="estadistica">📈 Estadística</button>
-    <button data-vista="buscar">🔎 Buscar ISA</button>
-    <button data-vista="fiscales">👤 Por fiscal</button>
-    <button data-vista="judiciales" id="pestanaJudiciales">⚖️ Procesos judiciales</button>
-    <button data-vista="revisar">⚠️ Revisar planilla <span id="nRevisar" class="globo"></span></button>
-    <button data-vista="que-es">❔ ¿Qué es?</button>
-  </nav>
 
   <main>
     <!-- Sin datos todavía -->
@@ -54,7 +63,7 @@
         <h2>Cargue el Excel de las ISA</h2>
         <p class="ahora">👉 <b>Ahora:</b> arrastre aquí el archivo <b>ISA ESCINF.xlsx</b> del S-1 o use el botón <b>📂 Cargar Excel</b>.</p>
         <p>La app ordena las ISA, calcula los plazos (prórroga, CSE y gestiones) y arma la agenda de cada fiscal.</p>
-        <p class="nota">¿Todavía tiene solo el PowerPoint? También sirve: cárguelo y use <b>📤 Pasar a Excel</b> para armar el Excel lleno.</p>
+        <p class="nota">¿Todavía tiene solo el PowerPoint? También sirve: cárguelo y use <b>⋯ Más → 📤 Pasar a Excel</b> para armar el Excel lleno.</p>
         <label class="recordar"><input type="checkbox" id="recordar"> Recordar los datos en este computador (para no cargarlo cada vez)</label>
         <p class="nota">🔒 El archivo se lee en este computador. No se envía a ninguna parte. Tiene datos médicos y personales: si el computador es compartido, deje sin marcar «Recordar».</p>
       </div>

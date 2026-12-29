@@ -86,9 +86,8 @@
     Plazos.REGLAS.feriadosExtra = datos.feriados || [];
     estado.datos = datos;
     $('bienvenida').hidden = true;
-    $('pestanas').hidden = false;
-    $('imprimir').hidden = false;
-    $('exponer').hidden = false;
+    $('secciones').hidden = false;
+    $('mas').hidden = false;
     $('btnInfografia').hidden = false;
     $('pasarExcel').hidden = deExcel();
     $('olvidar').hidden = !recuperar();
@@ -117,7 +116,11 @@
 
   function cambiarVista(v) {
     estado.vista = v;
-    document.querySelectorAll('.pestanas button').forEach((b) => b.classList.toggle('activa', b.dataset.vista === v));
+    document.querySelectorAll('#pestanas button').forEach((b) => {
+      const activa = b.dataset.vista === v;
+      b.classList.toggle('activa', activa);
+      if (activa) { $('iconoSeccion').textContent = b.querySelector('i').textContent; $('nombreSeccion').textContent = b.querySelector('span').textContent; }
+    });
     document.querySelectorAll('.vista').forEach((s) => { s.hidden = s.id !== 'vista-' + v; });
     ({ tablero: verTablero, agenda: verAgenda, estadistica: verEstadistica, buscar: verLista, fiscales: verFiscales, judiciales: verJudiciales, revisar: verRevisar }[v] || (() => {}))();
     window.scrollTo(0, 0);
@@ -709,6 +712,21 @@
     olvidar();
     location.reload();
   });
+  // Menús desplegables de la barra: uno abierto a la vez; se cierran al elegir, al tocar fuera o con Esc
+  const abrirMenu = (cual) => document.querySelectorAll('.desplegable').forEach((d) => {
+    d.classList.toggle('abierto', d === cual);
+    d.querySelector('[aria-expanded]').setAttribute('aria-expanded', d === cual);
+  });
+  document.addEventListener('click', (e) => {
+    const boton = e.target.closest('[aria-expanded]'), d = boton && boton.closest('.desplegable');
+    abrirMenu(d && !d.classList.contains('abierto') ? d : null);
+  });
+  document.addEventListener('keydown', (e) => {
+    const abierto = e.key === 'Escape' && document.querySelector('.desplegable.abierto');
+    if (abierto) { abrirMenu(null); abierto.querySelector('[aria-expanded]').focus(); }
+  });
+  $('menuAgenda').addEventListener('click', imprimirAgenda);
+  $('menuEstadistica').addEventListener('click', imprimirEstadistica);
   $('pestanas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) cambiarVista(b.dataset.vista); });
   ['busqueda', 'filtroEstado', 'filtroTipo', 'filtroFiscal', 'filtroSemaforo', 'orden'].forEach((id) => $(id).addEventListener('input', verLista));
   ['agendaFiscal', 'agendaEstado'].forEach((id) => $(id).addEventListener('input', verAgenda));
