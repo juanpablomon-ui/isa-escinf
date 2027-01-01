@@ -547,3 +547,5 @@ aside button.barra-dato { grid-template-columns: 1fr 72px 24px; font-size: 16px;
   #vista-estadistica .barra-dato { grid-template-columns: 130px 1fr 24px; }
 }
 .vista .tarjeta .fila span:last-child { flex: none; max-width: 50%; }
+/* El foco va al comienzo de la ficha (no al botón del final), para que se abra desde arriba */
+#fichaContenido { outline: none; scroll-margin-top: 48px; }
