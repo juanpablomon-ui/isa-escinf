@@ -421,6 +421,9 @@ tr[data-grupo]:hover td { background: var(--azul-claro); }
   .impresion th, .impresion td { font-size: 10px; padding: 4px 5px; border: 1px solid #999; color: #000; }
   .impresion th { background: #e4eaf3 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .impresion tr { break-inside: avoid; }
+  /* Las barras salen aunque no se marque «Imprimir fondos» */
+  .impresion .fondo-barra { background: #e4eaf3; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .impresion .relleno { background: #2f5d8f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .impresion h2 { font-size: 13px; margin: 12px 0 4px; }
   .impresion .pagina { break-after: page; }
   .impresion .pagina:last-child { break-after: auto; }
