@@ -426,3 +426,124 @@ tr[data-grupo]:hover td { background: var(--azul-claro); }
   .impresion .pagina:last-child { break-after: auto; }
   .expo { display: none !important; }
 }
+
+/* ===== Orden visual: cuatro tamaños de letra (32, 20, 16, 14) y espacios de 8 en 8 ===== */
+.barra h1 { font-size: 20px; }
+.con-datos .cargar.principal { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.4); color: #fff; font-weight: 400; }
+.barra .boton, .abre-secciones, .boton { font-size: 16px; min-height: 44px; }
+main { padding: 32px 24px 48px; max-width: 1160px; }
+.ayuda, .nota, .contador { font-size: 14px; }
+#vista-tablero h3 { font-size: 20px; margin: 0 0 8px; }
+.portada-dia { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; margin-bottom: 40px; }
+.portada-dia p { margin: 0 0 4px; }
+.portada-dia h2 { margin: 0; font-size: 32px; line-height: 1.15; letter-spacing: -.01em; }
+.portada-dia .boton { padding: 0 24px; min-height: 48px; }
+.urgentes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--papel); border-radius: 16px; padding: 8px; }
+.urgentes .cifra { border: none; background: none; border-radius: 12px; padding: 16px; }
+.urgentes .cifra b { font-size: 32px; line-height: 1.1; color: var(--texto); }
+.urgentes .cifra span { font-size: 16px; color: var(--texto); }
+.urgentes .cifra.rojo b { color: var(--rojo); }
+.urgentes .cifra.amarillo b { color: #8a6800; }
+.urgentes .cifra:hover, .otras .cifra:hover { background: var(--azul-claro); }
+.otras { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 8px; margin: -16px 0 0 8px; }
+.cifra.menor { border: none; background: none; min-height: 44px; padding: 0 16px; border-radius: 8px; }
+.cifra.menor b { display: inline; font-size: 16px; color: var(--texto); }
+.cifra.menor span { font-size: 16px; }
+.dos-columnas { grid-template-columns: 1.9fr 1fr; gap: 48px; }
+#listaVencimientos .lista + h3 { margin-top: 32px; }
+aside > div { margin-bottom: 32px; }
+aside button.barra-dato { grid-template-columns: 1fr 72px 24px; font-size: 16px; min-height: 44px; margin: 0; padding: 0; }
+.barra-dato .fondo-barra { height: 8px; }
+/* Filas separadas por una línea, sin recuadros */
+.lista { gap: 0; }
+.item, .lista.compacta .item { background: none; border: none; border-bottom: 1px solid var(--linea); border-radius: 0; padding: 16px 0; gap: 4px 16px; }
+.item:last-child { border-bottom: none; }
+.item:hover { background: var(--azul-claro); }
+.item .nombre, .lista.compacta .item .nombre, .item .derecha b, .item .proxima { font-size: 16px; }
+.item .linea, .item .derecha small { font-size: 14px; }
+.item .derecha { align-self: start; grid-row: 1 / span 4; grid-column: 2; }
+.item .nombre, .item .linea { grid-column: 1; }
+.urgentes .cifra { align-self: start; }
+.item .derecha b { margin-bottom: 4px; }
+.lista.compacta .item { padding: 8px 0; }
+.lista.compacta .item .derecha { align-self: center; }
+.txt-amarillo { color: #8a6800; }
+/* Ficha */
+#ficha { padding: 32px; width: min(760px, 94vw); border-radius: 16px; }
+#ficha h2 { font-size: 32px; line-height: 1.15; margin: 12px 0 4px; }
+#ficha h3 { font-size: 20px; margin: 0 0 8px; }
+#ficha section { margin-top: 32px; }
+#ficha section p { margin: 0 0 8px; line-height: 1.5; }
+.toca { margin-top: 24px; padding: 16px 24px; border-radius: 12px; background: var(--azul-claro); }
+.toca.atrasado { background: var(--rojo-claro); }
+.toca.semana { background: var(--amarillo-claro); }
+.toca small { font-size: 14px; }
+.toca b { display: block; font-size: 20px; margin: 4px 0; }
+.toca p { margin: 0; line-height: 1.5; }
+#ficha .tarea-linea { display: grid; grid-template-columns: 136px 1fr; gap: 16px; font-size: 16px; padding: 8px 0; line-height: 1.4; }
+#ficha .tarea-linea b { color: inherit; white-space: nowrap; }
+#ficha .tarea-linea small { display: block; }
+.datos-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin: 0; }
+.datos-lista dt { font-size: 14px; color: var(--suave); }
+.datos-lista dd { margin: 0; font-size: 16px; }
+#ficha .tiempo li { font-size: 16px; }
+#ficha .etiqueta, #ficha .avisos-ficha { font-size: 14px; }
+#ficha .avisos-ficha { margin-top: 32px; padding: 16px; }
+#ficha #enviarFoto { background: #c8a951; border-color: #c8a951; color: #1f1a08; font-weight: 600; }
+#ficha .pie-ficha .principal { background: none; border-color: var(--linea); color: var(--texto); font-weight: 400; }
+@media (prefers-color-scheme: dark) { .urgentes .cifra.amarillo b, .txt-amarillo { color: var(--amarillo); } .urgentes .cifra.rojo b { color: #ff8a80; } }
+@media (max-width: 860px) {
+  .barra .boton { font-size: 14px; } .barra h1 { font-size: 16px; }
+  .dos-columnas { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  main { padding: 24px 16px 40px; }
+  .portada-dia { grid-template-columns: 1fr; gap: 16px; margin-bottom: 32px; }
+  .urgentes { order: 2; padding: 0; }
+  .urgentes .cifra { padding: 16px 8px 16px 12px; }
+  .urgentes .cifra span { display: block; font-size: 14px; line-height: 1.3; }
+  .otras { order: 3; margin: -8px 0 0; display: grid; grid-template-columns: 1fr 1fr; }
+  .cifra.menor { padding: 0 12px; }
+  .portada-dia .boton { order: 4; width: 100%; }
+  #listaVencimientos .item, #lista .item { grid-template-columns: 1fr; }
+  #listaVencimientos .derecha, #lista .derecha { grid-column: 1; grid-row: 2; text-align: left; white-space: normal; }
+  #listaVencimientos .derecha b, #lista .derecha b { display: inline; margin-right: 8px; }
+  #listaVencimientos .derecha small, #lista .derecha small { display: inline; }
+  #ficha { padding: 24px 16px; }
+  .toca { padding: 16px; }
+  #ficha .tarea-linea { grid-template-columns: 1fr; gap: 0; }
+  .datos-lista { gap: 16px; }
+}
+/* Las demás pantallas con el mismo orden */
+.vista .ahora { background: none; padding: 0; margin: 0 0 24px; line-height: 1.5; max-width: 760px; }
+.vista .filtros { margin-bottom: 16px; }
+.vista .filtros input, .vista .filtros select { min-height: 44px; font-size: 16px; }
+.vista .panel { border: none; border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+.vista .panel h3, #vista-judiciales h3 { font-size: 20px; }
+.reglas { margin-bottom: 24px; color: var(--suave); font-size: 14px; max-width: 760px; line-height: 1.5; }
+.reglas summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; }
+.reglas p { margin: 0; }
+.vista .tareas { gap: 0; }
+.vista .tarea { background: none; border: none; border-top: 1px solid var(--linea); border-radius: 0; padding: 16px 0; gap: 4px 16px; }
+.vista .tarea:hover, .vista .tarjeta:hover { background: var(--azul-claro); }
+.vista .tarea .que { font-size: 16px; gap: 4px; }
+.vista .tarea small { font-size: 14px; }
+#vista-estadistica .resumen { gap: 16px; margin-bottom: 24px; }
+#vista-estadistica .cifra { border: none; border-radius: 16px; padding: 16px 24px; cursor: default; }
+#vista-estadistica .cifra b { font-size: 20px; color: var(--texto); }
+#vista-estadistica .barra-dato { grid-template-columns: 150px 1fr 24px; font-size: 16px; min-height: 44px; margin: 0; }
+.rejilla { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 24px; }
+.vista .tarjeta { border: none; border-radius: 16px; padding: 24px; }
+.vista .tarjeta h3 { font-size: 20px; }
+.vista .tarjeta .cuenta { margin-bottom: 16px; }
+.vista .tarjeta .fila { font-size: 14px; border-top: 1px solid var(--linea); padding: 8px 0; }
+.vista .tarjeta .fila span:last-child { text-align: right; }
+.vista .bloque { background: none; border: none; border-bottom: 1px solid var(--linea); border-radius: 0; padding: 16px 0; margin: 0; }
+.vista .bloque h4 { font-size: 16px; color: var(--texto); }
+.vista .bloque ul { list-style: none; padding: 0; font-size: 16px; line-height: 1.5; }
+@media (max-width: 600px) {
+  .vista .panel, .vista .tarjeta { padding: 16px; }
+  #vista-estadistica .cifra { padding: 16px; }
+  #vista-estadistica .barra-dato { grid-template-columns: 130px 1fr 24px; }
+}
+.vista .tarjeta .fila span:last-child { flex: none; max-width: 50%; }

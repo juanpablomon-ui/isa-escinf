@@ -86,6 +86,7 @@
     Plazos.REGLAS.feriadosExtra = datos.feriados || [];
     estado.datos = datos;
     $('bienvenida').hidden = true;
+    document.body.classList.add('con-datos');
     $('secciones').hidden = false;
     $('mas').hidden = false;
     $('btnInfografia').hidden = false;
@@ -94,7 +95,7 @@
     $('fuente').textContent = (datos.archivo || 'Archivo cargado') + (datos.fechaExpo ? ' · exposición del ' + fechaMilitar(datos.fechaExpo) : '') +
       (deExcel() ? '' : ' · ⚠️ desde PowerPoint: los tipos de diligencia son adivinados');
     $('pestanaJudiciales').hidden = !datos.tablas.length;
-    $('ahoraRevisar').innerHTML = `👉 <b>Ahora:</b> corrija esto en el ${deExcel() ? 'Excel' : 'PowerPoint'} y vuelva a cargarlo.`;
+    $('ahoraRevisar').innerHTML = `Corrija esto en el ${deExcel() ? 'Excel' : 'PowerPoint'} y vuelva a cargarlo.`;
 
     const opciones = (sel, titulo, valores) => {
       const antes = sel.value;
@@ -147,12 +148,15 @@
       derecha = `<b>${SEMAFORO[s].punto} ${fechaMilitar(f.vence)}</b><small>${txt}</small>`;
     }
     const atr = atrasos(f, h).filter((t) => !t.regla.startsWith('prórroga'));
-    const prox = f.proximas[0];
+    const prox = f.proximas[0], abierta = diasAbierta(f, h);
+    const notas = [marcar(f.unidad), esc(f.tipoGrupo), f.estadoGrupo === 'Abierta' || s === 'revision' || s === 'cerrada' ? '' : esc(f.estadoGrupo), 'Fiscal: ' + marcar(f.fiscal || '—')].filter(Boolean);
+    const tiempos = [abierta != null ? 'abierta hace ' + duracion(abierta) : '', f.prorrogas != null ? plural(f.prorrogas, 'prórroga') : ''].filter(Boolean);
     return `<button class="item ${s}" data-id="${f.id}">
       <span class="nombre">${marcar(f.titulo)}</span>
-      <span class="derecha">${derecha}${f.prorrogas != null ? `<small>${plural(f.prorrogas, 'prórroga')}</small>` : ''}</span>
-      <span class="linea">${marcar(f.unidad)} · <span class="etiqueta">${esc(f.tipoGrupo)}</span> <span class="etiqueta">${esc(f.estadoGrupo)}</span> · Fiscal: ${marcar(f.fiscal || '—')}${diasAbierta(f, h) != null ? ` · ⏳ abierta hace ${duracion(diasAbierta(f, h))}` : ''}</span>
-      ${atr.length ? `<span class="proxima txt-rojo">⏱ ${esc(atr[0].que)} (${cuando(atr[0].dias)})</span>` : prox ? `<span class="proxima">➡️ ${marcar(prox.resto || prox.texto)}${f.proximas.length > 1 ? ` <small class="ayuda">(+${f.proximas.length - 1})</small>` : ''}</span>` : ''}
+      <span class="derecha">${derecha}</span>
+      <span class="linea">${notas.join(' · ')}</span>
+      ${tiempos.length ? `<span class="linea">${tiempos.join(' · ').replace(/^./, (c) => c.toUpperCase())}</span>` : ''}
+      ${atr.length ? `<span class="proxima txt-rojo">${esc(atr[0].que)} (${cuando(atr[0].dias)})</span>` : prox ? `<span class="proxima">Sigue: ${marcar(prox.resto || prox.texto)}${f.proximas.length > 1 ? ` <small class="ayuda">(+${f.proximas.length - 1})</small>` : ''}</span>` : ''}
     </button>`;
   }
 
@@ -198,24 +202,29 @@
     const fs = estado.datos.fichas, h = hoy();
     const por = (s) => fs.filter((f) => semaforo(f, h) === s).length;
     const abiertas = fs.filter((f) => f.estadoGrupo !== 'Cerrada');
-    const cifras = [
-      ['', fs.length, 'ISA en total', ''],
-      ['abiertas', abiertas.length, 'abiertas o en trámite', ''],
-      ['vencida', por('vencida'), 'vencidas', 'rojo'],
+    const conAtraso = fs.filter((f) => atrasos(f, h).length);
+    const urge = (f) => ['vencida', 'por_vencer'].includes(semaforo(f, h)) || conAtraso.includes(f);
+    const urgentes = abiertas.filter(urge).sort(ordenVence), resto = abiertas.filter((f) => !urge(f)).sort(ordenVence);
+    $('hoyTexto').textContent = `Hoy, ${fechaMilitar(h)}`;
+    $('titular').textContent = urgentes.length ? `${urgentes.length} ISA necesita${urgentes.length === 1 ? '' : 'n'} atención` : 'Todo al día';
+    const boton = (clase) => ([filtro, n, t, c]) => `<button class="${clase} ${n ? c : ''}" data-filtro="${filtro}"><b>${n}</b> <span>${t}</span></button>`;
+    $('cifras').innerHTML = [
+      ['vencida', por('vencida'), por('vencida') === 1 ? 'vencida' : 'vencidas', 'rojo'],
       ['por_vencer', por('por_vencer'), 'vencen en 5 días hábiles', 'amarillo'],
-      ['atrasos', fs.filter((f) => atrasos(f, h).length).length, 'con plazos atrasados', 'rojo'],
-      ['revision', por('revision'), 'en revisión', ''],
-      ['cerrada', por('cerrada'), 'cerradas', '']
-    ];
-    $('cifras').innerHTML = cifras.map(([filtro, n, t, c]) => `<button class="cifra ${c}" data-filtro="${filtro}"><b>${n}</b><span>${t}</span></button>`).join('');
-    $('hoyTexto').textContent = `Al día de hoy, ${fechaMilitar(h)}. Las ISA abiertas, de la que vence primero a la última.`;
-    $('listaVencimientos').innerHTML = abiertas.slice().sort(ordenVence).map((f) => tarjeta(f)).join('') || '<p class="ayuda">No hay ISA abiertas.</p>';
+      ['atrasos', conAtraso.length, 'con plazos atrasados', 'rojo']
+    ].map(boton('cifra')).join('');
+    $('otrasCifras').innerHTML = [
+      ['', fs.length, 'en total', ''], ['abiertas', abiertas.length, 'abiertas', ''],
+      ['revision', por('revision'), 'en revisión', ''], ['cerrada', por('cerrada'), por('cerrada') === 1 ? 'cerrada' : 'cerradas', '']
+    ].map(boton('cifra menor')).join('');
+    const grupo = (t, l) => l.length ? `<h3>${t}</h3><div class="lista">${l.map((f) => tarjeta(f)).join('')}</div>` : '';
+    $('listaVencimientos').innerHTML = grupo('Necesitan atención', urgentes) + grupo('Las demás abiertas', resto) || '<p class="ayuda">No hay ISA abiertas.</p>';
     barras('barrasTipo', contar(fs, (f) => f.tipoGrupo), 'tipo');
     barras('barrasEstado', contar(fs, (f) => f.estadoGrupo), 'estado');
     barras('barrasCse', contar(abiertas, (f) => etapaDe(f, h)), 'cse', true);
     $('listaProrrogas').innerHTML = abiertas.filter((f) => f.prorrogas != null)
       .sort((a, b) => b.prorrogas - a.prorrogas).slice(0, 5)
-      .map((f) => `<button class="item ${semaforo(f, h)}" data-id="${f.id}"><span class="nombre">${esc(f.titulo)}</span><span class="derecha"><b>${f.prorrogas}</b><small>prórrogas</small></span><span class="linea">Desde ${f.inicio ? fechaMilitar(f.inicio) : esc(f.inicioTexto)} · ${esc(f.fiscal)}</span></button>`).join('');
+      .map((f) => `<button class="item ${semaforo(f, h)}" data-id="${f.id}"><span class="nombre">${esc(f.titulo)}</span><span class="derecha"><b>${f.prorrogas}</b></span><span class="linea">Desde ${f.inicio ? fechaMilitar(f.inicio) : esc(f.inicioTexto)} · ${esc(f.fiscal)}</span></button>`).join('');
   }
 
   // ---------- Agenda ----------
@@ -414,6 +423,25 @@
     const tareas = Plazos.tareas(f, h);
     const ultimas = enExpo ? f.ultimas.slice(-4) : f.ultimas;
     const av = avisos(f, h);
+    if (modo === 'ficha') {
+      const d = (t, v) => `<div><dt>${t}</dt><dd>${esc(vacio(v) ? '—' : v)}</dd></div>`;
+      const [toca, ...resto] = tareas, luego = resto.filter((t) => t.regla !== 'programada');
+      return `
+      <span class="estado-ficha ${s}">${esc(SEMAFORO[s].texto)}</span>
+      <h2>${esc(f.titulo)}</h2>
+      <p class="ayuda">${numero(f)} · ${esc(f.unidad)} · Fiscal: ${esc(f.fiscal || '—')}</p>
+      ${toca ? `<div class="toca ${toca.estado}"><small>Lo que toca ahora</small><b>${PLAZO[toca.estado]} ${fechaMilitar(toca.limite)} · ${cuando(toca.dias)}</b><p>${esc(toca.que)}</p></div>` : ''}
+      ${luego.length ? `<section><h3>Después</h3>${luego.map((t) => `<div class="tarea-linea"><b>${PLAZO[t.estado]} ${fechaMilitar(t.limite)}</b><span>${esc(t.que)} <small class="ayuda">${cuando(t.dias)} · ${esc(t.regla)}</small></span></div>`).join('')}</section>` : ''}
+      <section><h3>Próximas diligencias</h3>${f.proximas.length ? f.proximas.map((p) => `<div class="tarea-linea"><b>${p.fecha ? fechaMilitar(p.fecha) : 'Sin fecha'}</b><span>${esc(p.fecha ? p.resto || p.texto : p.texto)} <small class="ayuda">${!p.fecha ? '' : p.fecha < h ? 'fecha ya pasada · ' : cuando(Plazos.diasHabiles(h, p.fecha)) + ' · '}${esc(p.tipo)}</small></span></div>`).join('') : '<p class="ayuda">No hay próximas diligencias anotadas.</p>'}</section>
+      <section><h3>Datos</h3><dl class="datos-lista">
+        ${d('Vence la prórroga', venceTxt)}${d('Prórrogas', f.prorrogas)}${d('Lleva abierta', diasAbierta(f, h) != null ? duracion(diasAbierta(f, h)) + ' (' + plural(diasAbierta(f, h), 'día') + ')' : '')}${d('Inicio', f.inicio ? fechaMilitar(f.inicio) + (f.inicioSinAnio ? ' (sin año)' : '') : f.inicioTexto)}
+        ${d('Tipo', f.tipo)}${d('Estado', f.estado)}${d('Secretario', f.secretario)}${d('En qué va con la CSE', cse)}${d('CS DIVEDUC', f.csDiveduc)}${d('CSE', f.cse)}${d('Dictamen', f.dictamen)}
+      </dl></section>
+      <section><h3>Resumen del hecho</h3>${f.resumen.split('\n').map((p) => `<p>${esc(p)}</p>`).join('')}</section>
+      <section><h3>Últimas diligencias</h3>${tiempo(ultimas, 'ultimas')}</section>
+      ${f.notas ? `<section><h3>Notas</h3><p>${esc(f.notas)}</p></section>` : ''}
+      ${av.length ? `<div class="avisos-ficha"><b>⚠️ Para revisar en la planilla</b><ul>${av.map((a) => `<li>${esc(a.texto)}</li>`).join('')}</ul></div>` : ''}`;
+    }
     return `
       <span class="estado-ficha ${s}">${SEMAFORO[s].punto} ${esc(SEMAFORO[s].texto)}</span>
       <h2>${esc(f.titulo)}</h2>
@@ -725,6 +753,7 @@
     const abierto = e.key === 'Escape' && document.querySelector('.desplegable.abierto');
     if (abierto) { abrirMenu(null); abierto.querySelector('[aria-expanded]').focus(); }
   });
+  $('verAgenda').addEventListener('click', () => cambiarVista('agenda'));
   $('menuAgenda').addEventListener('click', imprimirAgenda);
   $('menuEstadistica').addEventListener('click', imprimirEstadistica);
   $('pestanas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) cambiarVista(b.dataset.vista); });

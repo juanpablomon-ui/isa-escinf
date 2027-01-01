@@ -71,38 +71,26 @@
 
     <!-- Tablero -->
     <section id="vista-tablero" class="vista" hidden>
-      <p class="ahora">👉 <b>Ahora:</b> mire primero las <b>vencidas</b> y los <b>plazos atrasados</b>. Toque una ISA para ver su ficha.</p>
-      <div class="resumen" id="cifras"></div>
+      <div class="portada-dia">
+        <div><p class="ayuda" id="hoyTexto"></p><h2 id="titular"></h2></div>
+        <button class="boton principal" id="verAgenda">Ver qué toca hacer</button>
+        <div class="urgentes" id="cifras"></div>
+        <div class="otras" id="otrasCifras"></div>
+      </div>
       <div class="dos-columnas">
-        <div class="panel">
-          <h3>⏰ Vencimientos</h3>
-          <p class="ayuda" id="hoyTexto"></p>
-          <div id="listaVencimientos" class="lista compacta"></div>
-        </div>
-        <div>
-          <div class="panel">
-            <h3>📂 Por tipo</h3>
-            <div id="barrasTipo"></div>
-          </div>
-          <div class="panel">
-            <h3>📌 Por estado</h3>
-            <div id="barrasEstado"></div>
-          </div>
-          <div class="panel">
-            <h3>🏥 En qué va con la CSE</h3>
-            <div id="barrasCse"></div>
-          </div>
-          <div class="panel">
-            <h3>🔁 Más prórrogas</h3>
-            <div id="listaProrrogas" class="lista compacta"></div>
-          </div>
-        </div>
+        <div id="listaVencimientos"></div>
+        <aside>
+          <h3>Por tipo</h3><div id="barrasTipo"></div>
+          <h3>Por estado</h3><div id="barrasEstado"></div>
+          <h3>En qué va con la CSE</h3><div id="barrasCse"></div>
+          <h3>Más prórrogas</h3><div id="listaProrrogas" class="lista compacta"></div>
+        </aside>
       </div>
     </section>
 
     <!-- Agenda -->
     <section id="vista-agenda" class="vista" hidden>
-      <p class="ahora">👉 <b>Ahora:</b> esto es lo que le toca a cada fiscal, del plazo más urgente al último. Imprima la agenda y entréguesela a cada uno.</p>
+      <p class="ahora">Esto es lo que le toca a cada fiscal, del plazo más urgente al último. Imprima la agenda y entréguesela a cada uno.</p>
       <div class="filtros">
         <select id="agendaFiscal"><option value="">Fiscal: todos</option></select>
         <select id="agendaEstado">
@@ -110,16 +98,16 @@
           <option value="urgente" selected>🔴🟡 Atrasados y de esta semana</option>
           <option value="atrasado">🔴 Solo atrasados</option>
         </select>
-        <button class="boton" id="imprimirAgenda">🖨 Imprimir agenda por fiscal</button>
+        <button class="boton principal" id="imprimirAgenda">🖨 Imprimir agenda por fiscal</button>
       </div>
-      <p class="ayuda">Los plazos se cuentan desde el 29OCT2026 (inicio del control); lo anterior no se cuenta como atraso. Reglas: la prórroga dura hasta 20 días hábiles (sin sábados, domingos ni feriados) · a la CSE, cada 30 días hábiles hasta que lo citen · las demás gestiones (incluidas prórroga y pedir el informe a la CSE), cada 15 días hábiles.</p>
+      <details class="reglas"><summary>Cómo se cuentan los plazos</summary><p>Los plazos se cuentan desde el 29OCT2026 (inicio del control); lo anterior no se cuenta como atraso. Reglas: la prórroga dura hasta 20 días hábiles (sin sábados, domingos ni feriados) · a la CSE, cada 30 días hábiles hasta que lo citen · las demás gestiones (incluidas prórroga y pedir el informe a la CSE), cada 15 días hábiles.</p></details>
       <div id="agenda"></div>
     </section>
 
     <!-- Estadística -->
     <section id="vista-estadistica" class="vista" hidden>
-      <p class="ahora">👉 <b>Ahora:</b> vea cuánto tiempo llevan abiertas las ISA y dónde se acumulan (por tipo, etapa en la CSE, fiscal y unidad). Solo cuenta las abiertas.</p>
-      <div class="filtros"><button class="boton" id="imprimirEstadistica">🖨 Imprimir estadística</button></div>
+      <p class="ahora">Vea cuánto tiempo llevan abiertas las ISA y dónde se acumulan (por tipo, etapa en la CSE, fiscal y unidad). Solo cuenta las abiertas.</p>
+      <div class="filtros"><button class="boton principal" id="imprimirEstadistica">🖨 Imprimir estadística</button></div>
       <div id="estadistica"></div>
     </section>
 
@@ -155,7 +143,7 @@
 
     <!-- Por fiscal -->
     <section id="vista-fiscales" class="vista" hidden>
-      <p class="ahora">👉 <b>Ahora:</b> toque un fiscal para ver sus ISA.</p>
+      <p class="ahora">Toque un fiscal para ver sus ISA.</p>
       <div id="tarjetasFiscales" class="rejilla"></div>
     </section>
 
@@ -167,7 +155,7 @@
 
     <!-- Revisar -->
     <section id="vista-revisar" class="vista" hidden>
-      <p class="ahora" id="ahoraRevisar">👉 <b>Ahora:</b> corrija esto en el Excel y vuelva a cargarlo.</p>
+      <p class="ahora" id="ahoraRevisar">Corrija esto en el Excel y vuelva a cargarlo.</p>
       <div id="listaRevisar"></div>
     </section>
 
